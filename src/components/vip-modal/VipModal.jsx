@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Crown, X } from "lucide-react";
-import { API_URL } from "../utils/api";
+import { API_URL } from "../../utils/api";
+import "./VipModal.css";
 
 const packages = [
-  { id: "1_month", label: "1 tháng", detail: " Linh hoạt theo tháng " },
-  { id: "6_months", label: " 6 tháng ", detail: " Gói tiết kiệm " },
-  { id: "12_months", label: "12 tháng", detail: " Giải trí dài lâu" },
+  { id: "1_month", label: "1 tháng", detail: "Linh hoạt theo tháng" },
+  { id: "6_months", label: "6 tháng", detail: "Gói tiết kiệm" },
+  { id: "lifetime", label: "Vĩnh viễn", detail: "Giải trí dài lâu" },
 ];
 
 export default function VipModal({ currentUser, onClose, onRequestLogin }) {

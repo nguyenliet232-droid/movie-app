@@ -13,14 +13,16 @@ import {
   UserRound,
   X,
 } from "lucide-react";
+import "./Navbar.css";
 
 const mainLinks = [
   { label: "Trang chủ", href: "#top", view: "home" },
-  { label: "Phim mới", href: "#newest", view: "home" },
-  { label: "Phim lẻ", href: "#popular", view: "home" },
-  { label: "Phim bộ", href: "#genres", view: "home" },
-  { label: "TV Show", href: "#movie-rows", view: "home" },
-  { label: "Thiếu nhi", href: "#kids", category: "Hoạt hình" },
+  { label: "Truyền hình", href: "#live-tv", view: "live-tv" },
+  { label: "Phim mới", href: "#new", view: "new" },
+  { label: "Phim lẻ", href: "#movies", view: "movies" },
+  { label: "Phim bộ", href: "#series", view: "series" },
+  { label: "TV Show", href: "#tv-show", view: "tv-show" },
+  { label: "Thiếu nhi", href: "#kids", view: "kids" },
 ];
 
 export default function Navbar({
@@ -51,16 +53,17 @@ export default function Navbar({
   const [codeMessage, setCodeMessage] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
 
-  const selectHome = (link) => {
-    onSelectView("home");
-    onSearchChange("");
-    onSelectCategory(link.category || "Tất cả");
+  const selectNavLink = (link) => {
+    const nextView = link.view || "home";
     setOpenPanel("");
-    if (link.label === "Trang chủ") {
-      document.getElementById("top")?.scrollIntoView({ behavior: "smooth" });
-    } else {
-      document.querySelector(link.href)?.scrollIntoView({ behavior: "smooth" });
+    onSearchChange("");
+    onSelectCountry("Tất cả");
+    onSelectYear("Tất cả");
+    if (nextView === "home") {
+      onSelectCategory("Tất cả");
     }
+    onSelectView(nextView);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const submitCode = (event) => {
@@ -79,7 +82,10 @@ export default function Navbar({
           className="movie-brand"
           href="#top"
           aria-label="Movie App - Trang chủ"
-          onClick={() => selectHome(mainLinks[0])}
+          onClick={(event) => {
+            event.preventDefault();
+            selectNavLink(mainLinks[0]);
+          }}
         >
           <Film size={28} strokeWidth={2.2} />
           <span>
@@ -88,14 +94,14 @@ export default function Navbar({
         </a>
 
         <nav className="movie-navbar__links" aria-label="Điều hướng chính">
-          {mainLinks.map((link, index) => (
+          {mainLinks.map((link) => (
             <a
               key={link.label}
               href={link.href}
-              className={index === 0 && activeView === "home" ? "is-active" : ""}
+              className={activeView === link.view ? "is-active" : ""}
               onClick={(event) => {
                 event.preventDefault();
-                selectHome(link);
+                selectNavLink(link);
               }}
             >
               {link.label}
@@ -103,31 +109,62 @@ export default function Navbar({
           ))}
         </nav>
 
-        <div className="movie-navbar__utility">
+        <div className="movie-navbar__tools">
           <button
             type="button"
-            className="movie-navbar__vip"
-            onClick={() => {
-              setOpenPanel("");
-              onRequestVip();
-            }}
+            className="movie-vip-button"
+            onClick={onRequestVip}
+            aria-label="Đặc quyền VIP"
           >
-            <span className="movie-navbar__vip-full">ĐẶC QUYỀN VIP</span>
-            <span className="movie-navbar__vip-short">VIP</span>
+            <span>ĐẶC QUYỀN VIP</span>
           </button>
-          <div className="movie-navbar__panel-anchor">
+
+          <button
+            type="button"
+            className="movie-voucher-button"
+            onClick={() =>
+              setOpenPanel(openPanel === "voucher" ? "" : "voucher")
+            }
+          >
+            Nhập mã
+          </button>
+
+          <div className={`movie-search ${searchOpen ? "is-expanded" : ""}`}>
             <button
               type="button"
-              className="movie-navbar__voucher-trigger"
-              onClick={() => setOpenPanel(openPanel === "voucher" ? "" : "voucher")}
+              className="movie-search__toggle"
+              onClick={() => setSearchOpen(!searchOpen)}
+              aria-label={searchOpen ? "Đóng tìm kiếm" : "Mở tìm kiếm"}
             >
-              Nhập mã <span className="movie-navbar__voucher-full">Movie App</span>
+              <Search size={19} />
             </button>
+            <input
+              type="text"
+              placeholder="Phim, thể loại, diễn viên..."
+              value={searchTerm}
+              onChange={(e) => onSearchChange(e.target.value)}
+            />
+            {searchOpen && searchTerm && (
+              <button
+                type="button"
+                className="movie-search__clear"
+                onClick={() => onSearchChange("")}
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
+
+          <div className="movie-navbar__panel-anchor">
             {openPanel === "voucher" && (
               <div className="movie-navbar__popover movie-navbar__popover--voucher">
                 <div className="movie-navbar__popover-heading">
                   <strong>Nhập mã ưu đãi</strong>
-                  <button type="button" onClick={() => setOpenPanel("")} aria-label="Đóng">
+                  <button
+                    type="button"
+                    onClick={() => setOpenPanel("")}
+                    aria-label="Đóng"
+                  >
                     <X size={16} />
                   </button>
                 </div>
@@ -148,29 +185,7 @@ export default function Navbar({
               </div>
             )}
           </div>
-          <label
-            className={
-              searchOpen || searchTerm
-                ? "movie-search is-expanded"
-                : "movie-search"
-            }
-          >
-            <button
-              type="button"
-              className="movie-search__toggle"
-              onClick={() => setSearchOpen((open) => !open)}
-              aria-label={searchOpen ? "Đóng tìm kiếm" : "Tìm kiếm nội dung"}
-            >
-              <Search size={20} aria-hidden="true" />
-            </button>
-            <input
-              type="search"
-              value={searchTerm}
-              onChange={(event) => onSearchChange(event.target.value)}
-              placeholder="Tìm phim..."
-              aria-label="Tìm phim"
-            />
-          </label>
+
           <div className="movie-navbar__panel-anchor movie-navbar__desktop-only">
             <button
               type="button"
@@ -185,26 +200,40 @@ export default function Navbar({
               <div className="movie-navbar__popover movie-navbar__popover--app">
                 <Smartphone size={22} />
                 <strong>Movie App trên điện thoại</strong>
-                <p>Mở trang này bằng trình duyệt di động rồi chọn “Thêm vào màn hình chính”.</p>
+                <p>
+                  Mở trang này bằng trình duyệt di động rồi chọn “Thêm vào màn
+                  hình chính”.
+                </p>
               </div>
             )}
           </div>
+
           <div className="movie-navbar__panel-anchor">
             <button
               type="button"
               className="movie-navbar__icon-button"
-              onClick={() => setOpenPanel(openPanel === "notifications" ? "" : "notifications")}
+              onClick={() =>
+                setOpenPanel(
+                  openPanel === "notifications" ? "" : "notifications",
+                )
+              }
               aria-label="Thông báo"
               aria-expanded={openPanel === "notifications"}
             >
               <Bell size={19} />
-              {recentMovies.length > 0 && <span className="movie-navbar__notification-dot" />}
+              {recentMovies.length > 0 && (
+                <span className="movie-navbar__notification-dot" />
+              )}
             </button>
             {openPanel === "notifications" && (
               <div className="movie-navbar__popover movie-navbar__popover--notifications">
                 <div className="movie-navbar__popover-heading">
                   <strong>Thông báo</strong>
-                  <button type="button" onClick={() => setOpenPanel("")} aria-label="Đóng">
+                  <button
+                    type="button"
+                    onClick={() => setOpenPanel("")}
+                    aria-label="Đóng"
+                  >
                     <X size={16} />
                   </button>
                 </div>
@@ -220,18 +249,27 @@ export default function Navbar({
               </div>
             )}
           </div>
+
           <div className="movie-navbar__panel-anchor">
             {currentUser ? (
               <>
                 <button
                   type="button"
                   className="movie-navbar__account-button"
-                  onClick={() => setOpenPanel(openPanel === "profile" ? "" : "profile")}
+                  onClick={() =>
+                    setOpenPanel(openPanel === "profile" ? "" : "profile")
+                  }
                   aria-label={`Tài khoản ${currentUser.name || currentUser.email}`}
                   aria-expanded={openPanel === "profile"}
                 >
                   {currentUser.avatar ? (
-                    <img src={currentUser.avatar} alt="" />
+                    <img
+                      src={currentUser.avatar}
+                      alt=""
+                      onError={(event) => {
+                        event.currentTarget.style.display = "none";
+                      }}
+                    />
                   ) : (
                     <UserRound size={19} />
                   )}
@@ -270,7 +308,11 @@ export default function Navbar({
         </div>
 
         <div className="movie-navbar__mobile-actions">
-          <button type="button" onClick={() => onRequestVip()} aria-label="Đặc quyền VIP">
+          <button
+            type="button"
+            onClick={() => onRequestVip()}
+            aria-label="Đặc quyền VIP"
+          >
             <Ticket size={17} />
           </button>
           <button
@@ -286,73 +328,86 @@ export default function Navbar({
         </div>
       </div>
 
-      <nav className="movie-navbar__subnav" aria-label="Thể loại phim">
-        <div className="movie-navbar__subnav-inner">
-          <span className="movie-navbar__subnav-label">Khám phá</span>
-          {categories.map((category) => (
-            <button
-              type="button"
-              key={category}
-              className={selectedCategory === category ? "is-active" : ""}
-              onClick={() => {
-                onSelectView("home");
-                onSelectCategory(category);
-                document.getElementById("movie-rows")?.scrollIntoView({ behavior: "smooth" });
-              }}
-            >
-              {category}
-            </button>
-          ))}
-          <button
-            type="button"
-            className={activeView === "favorites" ? "is-active" : ""}
-            onClick={() => onSelectView("favorites")}
-          >
-            <Heart size={14} /> Danh sách của tôi
-          </button>
-          <button
-            type="button"
-            className={activeView === "history" ? "is-active" : ""}
-            onClick={() => onSelectView("history")}
-          >
-            <Clock3 size={14} /> Đang xem
-          </button>
-        </div>
-      </nav>
-      <div className="movie-navbar__filters" aria-label="Bộ lọc phim">
-        <label>
-          Quốc gia
-          <select
-            value={selectedCountry}
-            onChange={(event) => onSelectCountry(event.target.value)}
-          >
-            <option value="Tất cả">Tất cả</option>
-            {countries.map((country) => (
-              <option key={country} value={country}>{country}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Năm
-          <select
-            value={selectedYear}
-            onChange={(event) => onSelectYear(event.target.value)}
-          >
-            <option value="Tất cả">Tất cả</option>
-            {years.map((year) => (
-              <option key={year} value={year}>{year}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Sắp xếp
-          <select value={sortBy} onChange={(event) => onSelectSort(event.target.value)}>
-            <option value="popular">Mới nhất</option>
-            <option value="rating">Đánh giá cao</option>
-            <option value="title">Tên A–Z</option>
-          </select>
-        </label>
-      </div>
+      {activeView !== "profile" && (
+        <>
+          <nav className="movie-navbar__subnav" aria-label="Thể loại phim">
+            <div className="movie-navbar__subnav-inner">
+              <span className="movie-navbar__subnav-label">Khám phá</span>
+              {categories.map((category) => (
+                <button
+                  type="button"
+                  key={category}
+                  className={selectedCategory === category ? "is-active" : ""}
+                  onClick={() => {
+                    onSelectView("home");
+                    onSelectCategory(category);
+                    document
+                      .getElementById("movie-rows")
+                      ?.scrollIntoView({ behavior: "smooth" });
+                  }}
+                >
+                  {category}
+                </button>
+              ))}
+              <button
+                type="button"
+                className={activeView === "favorites" ? "is-active" : ""}
+                onClick={() => onSelectView("favorites")}
+              >
+                <Heart size={14} /> Danh sách của tôi
+              </button>
+              <button
+                type="button"
+                className={activeView === "history" ? "is-active" : ""}
+                onClick={() => onSelectView("history")}
+              >
+                <Clock3 size={14} /> Đang xem
+              </button>
+            </div>
+          </nav>
+          <div className="movie-navbar__filters" aria-label="Bộ lọc phim">
+            <label>
+              Quốc gia
+              <select
+                value={selectedCountry}
+                onChange={(event) => onSelectCountry(event.target.value)}
+              >
+                <option value="Tất cả">Tất cả</option>
+                {countries.map((country) => (
+                  <option key={country} value={country}>
+                    {country}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Năm
+              <select
+                value={selectedYear}
+                onChange={(event) => onSelectYear(event.target.value)}
+              >
+                <option value="Tất cả">Tất cả</option>
+                {years.map((year) => (
+                  <option key={year} value={year}>
+                    {year}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Sắp xếp
+              <select
+                value={sortBy}
+                onChange={(event) => onSelectSort(event.target.value)}
+              >
+                <option value="popular">Mới nhất</option>
+                <option value="rating">Đánh giá cao</option>
+                <option value="title">Tên A–Z</option>
+              </select>
+            </label>
+          </div>
+        </>
+      )}
     </header>
   );
 }

@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { X } from "lucide-react";
-import { API_URL } from "../utils/api";
+import { API_URL } from "../../utils/api";
+import "./AuthModal.css";
 
 export default function AuthModal({ onClose, onLoginSuccess }) {
   const [mode, setMode] = useState("login");
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
   const [otp, setOtp] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
@@ -44,17 +44,23 @@ export default function AuthModal({ onClose, onLoginSuccess }) {
       });
       const data = await response.json();
       if (!response.ok) {
-        setMessage(data.message || "Không thể hoàn tất yêu cầu. Vui lòng thử lại.");
+        setMessage(
+          data.message || "Không thể hoàn tất yêu cầu. Vui lòng thử lại.",
+        );
         return;
       }
       if (mode === "register") {
         setMode("verify");
-        setMessage(data.message || "Mã xác nhận đã được gửi đến email của bạn.");
+        setMessage(
+          data.message || "Mã xác nhận đã được gửi đến email của bạn.",
+        );
         return;
       }
       if (mode === "forgot") {
         setMode("reset");
-        setMessage(data.message || "Mã xác nhận đã được gửi đến email của bạn.");
+        setMessage(
+          data.message || "Mã xác nhận đã được gửi đến email của bạn.",
+        );
         return;
       }
       if (mode === "reset") {
@@ -63,7 +69,9 @@ export default function AuthModal({ onClose, onLoginSuccess }) {
         return;
       }
       if (!data.token || !data.user) {
-        throw new TypeError("Authentication response is missing user credentials.");
+        throw new TypeError(
+          "Authentication response is missing user credentials.",
+        );
       }
       localStorage.setItem("movie_token", data.token);
       localStorage.setItem("movie_user", JSON.stringify(data.user));
@@ -91,7 +99,12 @@ export default function AuthModal({ onClose, onLoginSuccess }) {
         aria-modal="true"
         aria-labelledby="movie-auth-title"
       >
-        <button type="button" className="movie-detail-modal__close" onClick={onClose} aria-label="Đóng đăng nhập">
+        <button
+          type="button"
+          className="movie-detail-modal__close"
+          onClick={onClose}
+          aria-label="Đóng đăng nhập"
+        >
           <X size={20} />
         </button>
         <span className="movie-detail-modal__eyebrow">MOVIE APP</span>
@@ -106,12 +119,20 @@ export default function AuthModal({ onClose, onLoginSuccess }) {
                   ? "Đặt lại mật khẩu"
                   : "Xác nhận email"}
         </h2>
-        <p>Đăng nhập để quản lý tài khoản và chia sẻ đánh giá. Danh sách phim được lưu trên thiết bị này.</p>
+        <p>
+          Đăng nhập để quản lý tài khoản và chia sẻ đánh giá. Danh sách phim
+          được lưu trên thiết bị này.
+        </p>
         <form className="movie-auth-form" onSubmit={submit}>
-          {(mode === "verify") && (
+          {mode === "verify" && (
             <label>
               Họ và tên
-              <input autoComplete="name" required value={name} onChange={(event) => setName(event.target.value)} />
+              <input
+                autoComplete="name"
+                required
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+              />
             </label>
           )}
           <label>
@@ -130,25 +151,32 @@ export default function AuthModal({ onClose, onLoginSuccess }) {
               {mode === "reset" ? "Mật khẩu mới" : "Mật khẩu"}
               <input
                 type="password"
-                autoComplete={mode === "login" ? "current-password" : "new-password"}
+                autoComplete={
+                  mode === "login" ? "current-password" : "new-password"
+                }
                 minLength={6}
                 required
-                value={mode === "reset" ? newPassword : password}
-                onChange={(event) =>
-                  mode === "reset"
-                    ? setNewPassword(event.target.value)
-                    : setPassword(event.target.value)
-                }
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
               />
             </label>
           )}
           {(mode === "verify" || mode === "reset") && (
             <label>
               Mã xác nhận
-              <input inputMode="numeric" required value={otp} onChange={(event) => setOtp(event.target.value)} />
+              <input
+                inputMode="numeric"
+                required
+                value={otp}
+                onChange={(event) => setOtp(event.target.value)}
+              />
             </label>
           )}
-          {message && <p className="movie-auth-form__message" role="status">{message}</p>}
+          {message && (
+            <p className="movie-auth-form__message" role="status">
+              {message}
+            </p>
+          )}
           <button type="submit" disabled={loading}>
             {loading
               ? "Đang xử lý..."
@@ -182,7 +210,9 @@ export default function AuthModal({ onClose, onLoginSuccess }) {
               setMessage("");
             }}
           >
-            {mode === "login" ? "Chưa có tài khoản? Đăng ký" : "Đã có tài khoản? Đăng nhập"}
+            {mode === "login"
+              ? "Chưa có tài khoản? Đăng ký"
+              : "Đã có tài khoản? Đăng nhập"}
           </button>
         ) : mode === "reset" ? (
           <button

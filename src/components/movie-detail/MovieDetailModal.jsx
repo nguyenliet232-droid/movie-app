@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Heart, Play, Send, Star, X } from "lucide-react";
-import { TMDB_API_KEY } from "../utils/api";
-import { readJsonStorage, writeJsonStorage } from "../utils/storage";
+import { TMDB_API_KEY } from "../../utils/api";
+import { readJsonStorage, writeJsonStorage } from "../../utils/storage";
+import "./MovieDetailModal.css";
 
 function getYoutubeId(value) {
   try {
@@ -22,6 +23,17 @@ function getYoutubeId(value) {
   return null;
 }
 
+function resolveDirectMediaUrl(movie) {
+  return (
+    movie?.videoUrl ||
+    movie?.streamUrl ||
+    movie?.embedUrl ||
+    movie?.trailerUrl ||
+    movie?.video ||
+    ""
+  );
+}
+
 export default function MovieDetailModal({
   movie,
   currentUser,
@@ -31,10 +43,8 @@ export default function MovieDetailModal({
   onRequestLogin,
 }) {
   const [reviews, setReviews] = useState(() =>
-    readJsonStorage(
-      `movie_comments_${movie._id}`,
-      [],
-      (value) => Array.isArray(value),
+    readJsonStorage(`movie_comments_${movie._id}`, [], (value) =>
+      Array.isArray(value),
     ),
   );
   const [comment, setComment] = useState("");
@@ -51,15 +61,18 @@ export default function MovieDetailModal({
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
 
+  const directUrl = resolveDirectMediaUrl(movie);
+
   const playMovie = async () => {
     setPlaybackError("");
-    const directUrl = movie.videoUrl || movie.trailerUrl;
     if (directUrl) {
       setPlaybackUrl(directUrl);
       return;
     }
     if (!TMDB_API_KEY || !/^\d+$/.test(String(movie._id))) {
-      setPlaybackError("Chưa có liên kết phát phim cho nội dung này.");
+      setPlaybackError(
+        "Phim hiện chưa có nguồn phát video trong hệ thống Admin.",
+      );
       return;
     }
 
@@ -70,7 +83,9 @@ export default function MovieDetailModal({
         { headers: { Accept: "application/json" } },
       );
       if (!response.ok) {
-        throw new Error(`Trailer request failed with status ${response.status}.`);
+        throw new Error(
+          `Trailer request failed with status ${response.status}.`,
+        );
       }
 
       const data = await response.json();
@@ -83,13 +98,13 @@ export default function MovieDetailModal({
           (item) => item.site === "YouTube" && item.type === "Trailer",
         ) || data.results.find((item) => item.site === "YouTube");
       if (!trailer?.key) {
-        setPlaybackError("Phim này chưa có trailer để phát.");
+        setPlaybackError("Phim này chưa có video hoặc trailer để phát.");
         return;
       }
       setPlaybackUrl(`https://www.youtube.com/watch?v=${trailer.key}`);
     } catch (error) {
       console.error("Could not load a movie trailer.", error);
-      setPlaybackError("Không thể tải trailer. Vui lòng thử lại.");
+      setPlaybackError("Không thể tải video/trailer. Vui lòng thử lại.");
     } finally {
       setLoadingPlayback(false);
     }
@@ -121,6 +136,11 @@ export default function MovieDetailModal({
   };
 
   const youtubeId = playbackUrl ? getYoutubeId(playbackUrl) : null;
+  const isEmbedLink =
+    playbackUrl &&
+    !youtubeId &&
+    !/\.(mp4|webm|ogg|m3u8)(\?.*)?$/i.test(playbackUrl) &&
+    /\/embed\/|player/i.test(playbackUrl);
 
   return (
     <div
@@ -150,8 +170,15 @@ export default function MovieDetailModal({
             youtubeId ? (
               <iframe
                 src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(youtubeId)}?autoplay=1&rel=0`}
-                title={`Trailer ${movie.title}`}
+                title={`Trình phát ${movie.title}`}
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+              />
+            ) : isEmbedLink ? (
+              <iframe
+                src={playbackUrl}
+                title={`Trình phát ${movie.title}`}
+                allow="autoplay; fullscreen"
                 allowFullScreen
               />
             ) : (
@@ -161,23 +188,29 @@ export default function MovieDetailModal({
             <>
               <img
                 src={movie.backdropUrl || movie.posterUrl}
-                alt=""
+                alt={movie.title}
                 onError={(event) => event.currentTarget.removeAttribute("src")}
               />
-              <button
-                type="button"
-                className="movie-detail-modal__play"
-                onClick={playMovie}
-                disabled={loadingPlayback}
-              >
-                <Play size={19} fill="currentColor" />
-                {loadingPlayback ? "Đang tải..." : "Xem trailer"}
-              </button>
-              {playbackError && (
-                <p className="movie-detail-modal__play-error" role="status">
-                  {playbackError}
-                </p>
-              )}
+              <div className="movie-detail-modal__player-overlay">
+                <button
+                  type="button"
+                  className="movie-detail-modal__play"
+                  onClick={playMovie}
+                  disabled={loadingPlayback}
+                >
+                  <Play size={19} fill="currentColor" />
+                  {loadingPlayback
+                    ? "Đang tải..."
+                    : directUrl
+                      ? "Xem phim ngay"
+                      : "Xem trailer"}
+                </button>
+                {playbackError && (
+                  <p className="movie-detail-modal__play-error" role="status">
+                    {playbackError}
+                  </p>
+                )}
+              </div>
             </>
           )}
         </div>
@@ -205,14 +238,27 @@ export default function MovieDetailModal({
 
           <div className="movie-detail-modal__meta">
             <span className="movie-detail-modal__rating">
-              <Star size={15} fill="currentColor" />{" "}
+              <Star size={15} fill="currentColor" />
               {Number(movie.rating || 0).toFixed(1)}
             </span>
-            <span>{movie.releaseYear}</span>
-            <span>{movie.country}</span>
-            <span>{movie.category}</span>
+            {movie.releaseYear && (
+              <span className="movie-detail-modal__badge">
+                {movie.releaseYear}
+              </span>
+            )}
+            {movie.country && (
+              <span className="movie-detail-modal__badge">{movie.country}</span>
+            )}
+            {movie.category && (
+              <span className="movie-detail-modal__badge">
+                {movie.category}
+              </span>
+            )}
           </div>
-          <p className="movie-detail-modal__description">{movie.description}</p>
+
+          <p className="movie-detail-modal__description">
+            {movie.description || "Chưa có mô tả cho bộ phim này."}
+          </p>
 
           <section className="movie-reviews" aria-label="Đánh giá và bình luận">
             <h3>Đánh giá và bình luận</h3>

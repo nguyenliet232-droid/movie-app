@@ -1,0 +1,58 @@
+.category-section-page .movie-section__heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.category-section-page .movie-section__eyebrow {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fb7185;
+  margin-bottom: 0.25rem;
+}
+
+.category-section-page .movie-section__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.category-section-page .movie-section__actions button {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 16%);
+  background: rgb(255 255 255 / 6%);
+  color: #fff;
+  cursor: pointer;
+  transition:
+    background 160ms ease,
+    border-color 160ms ease,
+    transform 160ms ease;
+}
+
+.category-section-page .movie-section__actions button:hover {
+  background: #e11d48;
+  border-color: #e11d48;
+  transform: translateY(-1px);
+}
+
+.category-section-page .movie-rail {
+  display: flex;
+  gap: 1rem;
+  overflow-x: auto;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  padding-bottom: 0.5rem;
+}
+
+.category-section-page .movie-rail::-webkit-scrollbar {
+  display: none;
+}

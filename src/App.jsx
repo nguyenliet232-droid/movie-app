@@ -1,11 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { Info, Play } from "lucide-react";
-import AuthModal from "./components/AuthModal";
-import MovieDetailModal from "./components/MovieDetailModal";
-import MovieRow from "./components/MovieRow";
-import Navbar from "./components/Navbar";
-import VipModal from "./components/VipModal";
-import { API_URL, TMDB_API_KEY } from "./utils/api";
+import AuthModal from "./components/auth-modal/AuthModal";
+import MovieDetailModal from "./components/movie-detail/MovieDetailModal";
+import MovieRow from "./components/movie-row/MovieRow";
+import Navbar from "./components/navbar/Navbar";
+import VipModal from "./components/vip-modal/VipModal";
+import Footer from "./components/footer/Footer";
+import CategorySectionPage from "./components/category-section/CategorySectionPage";
+import AccountSettingsView from "./components/account-settings/AccountSettingsView";
+import "./components/hero/HeroSection.css";
+import { API_URL } from "./utils/api";
 import fallbackMovies, { normalizeMovie } from "./utils/fallbackMovies";
 import { readJsonStorage, writeJsonStorage } from "./utils/storage";
 
@@ -18,42 +22,29 @@ const categories = [
   "Khoa học viễn tưởng",
 ];
 
-function mapTmdbMovie(movie, index) {
-  const genreMap = {
-    28: "Hành động",
-    12: "Hành động",
-    35: "Tình cảm",
-    18: "Tình cảm",
-    10749: "Tình cảm",
-    16: "Hoạt hình",
-    27: "Kinh dị",
-    878: "Khoa học viễn tưởng",
-    53: "Hành động",
-    14: "Khoa học viễn tưởng",
-  };
-  const category =
-    movie.genre_ids?.map((id) => genreMap[id]).find(Boolean) || "Hành động";
+const SECTION_VIEWS = ["live-tv", "new", "movies", "series", "tv-show", "kids"];
 
-  return normalizeMovie(
-    {
-      _id: String(movie.id || `tmdb-${index}`),
-      title: movie.title || movie.name || "Phim mới",
-      description: movie.overview || "Khám phá bộ phim đang được yêu thích.",
-      category,
-      country: movie.original_language === "vi" ? "Việt Nam" : "Quốc tế",
-      releaseYear: movie.release_date
-        ? Number(movie.release_date.slice(0, 4))
-        : 2024,
-      rating: movie.vote_average ?? 0,
-      posterUrl: movie.poster_path
-        ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
-        : "",
-      backdropUrl: movie.backdrop_path
-        ? `https://image.tmdb.org/t/p/original${movie.backdrop_path}`
-        : "",
-    },
-    index,
-  );
+function normalizeText(value) {
+  return String(value || "")
+    .trim()
+    .toLowerCase();
+}
+
+function getMovieMetaText(movie) {
+  return [
+    movie?.type,
+    movie?.format,
+    movie?.section,
+    movie?.channel,
+    movie?.category,
+    Array.isArray(movie?.genres) ? movie.genres.join(" ") : movie?.genre,
+    Array.isArray(movie?.tags) ? movie.tags.join(" ") : movie?.tags,
+    movie?.title,
+    movie?.description,
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
 }
 
 function App() {
@@ -72,14 +63,15 @@ function App() {
     readJsonStorage(
       "movie_user",
       null,
-      (value) => value === null || (typeof value === "object" && !Array.isArray(value)),
+      (value) =>
+        value === null || (typeof value === "object" && !Array.isArray(value)),
     ),
   );
-  const [profileName, setProfileName] = useState(() =>
-    readJsonStorage("movie_user", null)?.name || "",
+  const [profileName, setProfileName] = useState(
+    () => readJsonStorage("movie_user", null)?.name || "",
   );
-  const [profileBio, setProfileBio] = useState(() =>
-    readJsonStorage("movie_user", null)?.bio || "",
+  const [profileBio, setProfileBio] = useState(
+    () => readJsonStorage("movie_user", null)?.bio || "",
   );
   const [profileMessage, setProfileMessage] = useState("");
   const [savingProfile, setSavingProfile] = useState(false);
@@ -95,35 +87,26 @@ function App() {
 
     async function loadMovies() {
       try {
-        let nextMovies = [];
-        if (TMDB_API_KEY) {
-          const response = await fetch(
-            `https://api.themoviedb.org/3/discover/movie?api_key=${TMDB_API_KEY}&language=vi-VN&sort_by=popularity.desc&include_adult=false&include_video=false&page=1`,
-            { headers: { Accept: "application/json" } },
-          );
-          if (!response.ok) {
-            throw new Error(`Movie request failed with status ${response.status}.`);
-          }
-          const data = await response.json();
-          if (!Array.isArray(data.results)) {
-            throw new TypeError("Movie catalogue returned an invalid response.");
-          }
-          nextMovies = data.results.map(mapTmdbMovie);
-        } else {
-          const response = await fetch(`${API_URL}/movies`);
-          if (!response.ok) {
-            throw new Error(`Movie request failed with status ${response.status}.`);
-          }
-          const data = await response.json();
-          if (!Array.isArray(data)) {
-            throw new TypeError("Movie catalogue returned an invalid response.");
-          }
-          nextMovies = data.map((movie, index) => normalizeMovie(movie, index));
+        const response = await fetch(`${API_URL}/movies`);
+        if (!response.ok) {
+          throw new Error(`Could not load movies: ${response.status}`);
         }
+        const data = await response.json();
+        const adminMovies = Array.isArray(data)
+          ? data.map((movie, index) => normalizeMovie(movie, index))
+          : [];
 
-        if (active && nextMovies.length > 0) setMovies(nextMovies);
+        if (active) {
+          setMovies(adminMovies);
+        }
       } catch (error) {
-        console.error("Could not load the movie catalogue; using sample titles.", error);
+        console.error(
+          "Could not load the movie catalogue from Admin API; using fallback movies.",
+          error,
+        );
+        if (active) {
+          setMovies(fallbackMovies);
+        }
       }
     }
 
@@ -156,40 +139,70 @@ function App() {
           return;
         }
         if (!response.ok) {
-          throw new Error(`Account sync failed with status ${response.status}.`);
+          throw new Error(
+            `Account sync failed with status ${response.status}.`,
+          );
         }
         const data = await response.json();
-        if (!Array.isArray(data.favorites) || !Array.isArray(data.watchHistory)) {
+        if (
+          !Array.isArray(data.favorites) ||
+          !Array.isArray(data.watchHistory)
+        ) {
           throw new TypeError("Account sync returned invalid movie lists.");
         }
         if (!active) return;
 
-        const serverFavorites = data.favorites.filter(
-          (movie) => movie && typeof movie === "object" && typeof movie._id === "string",
+        const serverFavorites = data.favorites
+          .map((item) => (typeof item === "string" ? { _id: item } : item))
+          .filter(
+            (movie) =>
+              movie &&
+              typeof movie === "object" &&
+              typeof movie._id === "string",
+          );
+        const serverFavoriteIds = new Set(
+          serverFavorites.map((movie) => movie._id),
         );
-        const serverFavoriteIds = new Set(serverFavorites.map((movie) => movie._id));
         const removedFavoriteIds = readJsonStorage(
           "movie_removed_favorites",
           [],
-          (value) => Array.isArray(value) && value.every((id) => typeof id === "string"),
+          (value) =>
+            Array.isArray(value) && value.every((id) => typeof id === "string"),
         ).filter((id) => serverFavoriteIds.has(id));
         const removedFavoriteIdSet = new Set(removedFavoriteIds);
-        const localFavorites = readJsonStorage("movie_favorites", [], Array.isArray);
+        const localFavorites = readJsonStorage(
+          "movie_favorites",
+          [],
+          Array.isArray,
+        );
         const merged = new Map(
           serverFavorites.map((movie) => [movie._id, movie]),
         );
         for (const movie of localFavorites) {
-          if (movie && typeof movie === "object" && typeof movie._id === "string") {
+          if (
+            movie &&
+            typeof movie === "object" &&
+            typeof movie._id === "string"
+          ) {
             merged.set(movie._id, merged.get(movie._id) || movie);
           }
         }
         const nextFavorites = [...merged.values()].filter(
           (movie) => !removedFavoriteIdSet.has(movie._id),
         );
+        const serverHistory = data.watchHistory
+          .map((item) => (typeof item === "string" ? { _id: item } : item))
+          .filter(
+            (movie) =>
+              movie &&
+              typeof movie === "object" &&
+              typeof movie._id === "string",
+          );
+
         setFavorites(nextFavorites);
-        setWatchHistory(data.watchHistory);
+        setWatchHistory(serverHistory);
         writeJsonStorage("movie_favorites", nextFavorites);
-        writeJsonStorage("movie_history", data.watchHistory);
+        writeJsonStorage("movie_history", serverHistory);
         writeJsonStorage("movie_removed_favorites", removedFavoriteIds);
       } catch (error) {
         console.error("Could not sync Movie App account data.", error);
@@ -206,9 +219,11 @@ function App() {
     const query = searchTerm.trim().toLocaleLowerCase("vi");
     const filtered = movies.filter((movie) => {
       const matchesCategory =
-        selectedCategory === "Tất cả" || movie.category === selectedCategory;
+        selectedCategory === "Tất cả" ||
+        normalizeText(movie.category) === normalizeText(selectedCategory);
       const matchesCountry =
-        selectedCountry === "Tất cả" || movie.country === selectedCountry;
+        selectedCountry === "Tất cả" ||
+        normalizeText(movie.country) === normalizeText(selectedCountry);
       const matchesYear =
         selectedYear === "Tất cả" || String(movie.releaseYear) === selectedYear;
       const matchesSearch =
@@ -219,11 +234,20 @@ function App() {
       return matchesCategory && matchesCountry && matchesYear && matchesSearch;
     });
     return filtered.sort((a, b) => {
-      if (sortBy === "rating") return Number(b.rating || 0) - Number(a.rating || 0);
+      if (sortBy === "rating")
+        return Number(b.rating || 0) - Number(a.rating || 0);
       if (sortBy === "title") return a.title.localeCompare(b.title, "vi");
       return Number(b.releaseYear || 0) - Number(a.releaseYear || 0);
     });
-  }, [movies, searchTerm, selectedCategory, selectedCountry, selectedYear, sortBy]);
+  }, [
+    movies,
+    searchTerm,
+    selectedCategory,
+    selectedCountry,
+    selectedYear,
+    sortBy,
+  ]);
+
   const favoriteMovies = useMemo(
     () =>
       favorites
@@ -235,6 +259,106 @@ function App() {
         .filter(Boolean),
     [favorites, movies],
   );
+
+  const liveTvMovies = useMemo(() => {
+    return movies
+      .filter((movie) => {
+        const typeOrCat = normalizeText(
+          `${movie.type || ""} ${movie.format || ""} ${movie.section || ""} ${movie.channel || ""} ${movie.category || ""}`,
+        );
+        return (
+          Boolean(movie.isLiveTv) ||
+          typeOrCat.includes("truyền hình") ||
+          typeOrCat.includes("live") ||
+          typeOrCat.includes("kênh")
+        );
+      })
+      .sort((a, b) => Number(b.rating || 0) - Number(a.rating || 0));
+  }, [movies]);
+
+  const newMovies = useMemo(() => {
+    const latestYear = movies.reduce(
+      (max, movie) => Math.max(max, Number(movie.releaseYear || 0)),
+      0,
+    );
+    const minRecentYear = latestYear > 0 ? latestYear - 1 : 2025;
+
+    return movies
+      .filter((movie) => {
+        const meta = getMovieMetaText(movie);
+        const year = Number(movie.releaseYear || 0);
+        return (
+          Boolean(movie.isNew) ||
+          meta.includes("phim mới") ||
+          meta.includes("mới cập nhật") ||
+          year >= minRecentYear
+        );
+      })
+      .sort(
+        (a, b) =>
+          Number(b.releaseYear || 0) - Number(a.releaseYear || 0) ||
+          Number(b.rating || 0) - Number(a.rating || 0),
+      );
+  }, [movies]);
+
+  const singleMovies = useMemo(() => {
+    return movies.filter((movie) => {
+      const typeOrCat = normalizeText(
+        `${movie.type || ""} ${movie.format || ""} ${movie.section || ""} ${movie.category || ""}`,
+      );
+      return (
+        typeOrCat.includes("phim lẻ") ||
+        typeOrCat.includes("single") ||
+        typeOrCat.includes("movie") ||
+        typeOrCat.includes("điện ảnh")
+      );
+    });
+  }, [movies]);
+
+  const seriesMovies = useMemo(() => {
+    return movies.filter((movie) => {
+      const typeOrCat = normalizeText(
+        `${movie.type || ""} ${movie.format || ""} ${movie.section || ""} ${movie.category || ""}`,
+      );
+      return (
+        typeOrCat.includes("phim bộ") ||
+        typeOrCat.includes("series") ||
+        typeOrCat.includes("bộ") ||
+        Number(movie.episodes || movie.totalEpisodes || 0) > 1
+      );
+    });
+  }, [movies]);
+
+  const tvShowMovies = useMemo(() => {
+    return movies
+      .filter((movie) => {
+        const typeOrCat = normalizeText(
+          `${movie.type || ""} ${movie.format || ""} ${movie.section || ""} ${movie.category || ""}`,
+        );
+        return (
+          typeOrCat.includes("tv show") ||
+          typeOrCat.includes("tvshow") ||
+          typeOrCat.includes("show") ||
+          typeOrCat.includes("giải trí")
+        );
+      })
+      .sort((a, b) => Number(b.rating || 0) - Number(a.rating || 0));
+  }, [movies]);
+
+  const kidsMovies = useMemo(() => {
+    return movies.filter((movie) => {
+      const typeOrCat = normalizeText(
+        `${movie.type || ""} ${movie.format || ""} ${movie.section || ""} ${movie.category || ""}`,
+      );
+      return (
+        Boolean(movie.isKids) ||
+        typeOrCat.includes("thiếu nhi") ||
+        typeOrCat.includes("hoạt hình") ||
+        typeOrCat.includes("kids") ||
+        typeOrCat.includes("animation")
+      );
+    });
+  }, [movies]);
 
   const openMovie = async (movie) => {
     setSelectedMovie(movie);
@@ -262,7 +386,9 @@ function App() {
         return;
       }
       if (!response.ok) {
-        throw new Error(`Watch history request failed with status ${response.status}.`);
+        throw new Error(
+          `Watch history request failed with status ${response.status}.`,
+        );
       }
       const data = await response.json();
       if (Array.isArray(data.watchHistory)) {
@@ -276,11 +402,13 @@ function App() {
 
   const toggleFavorite = (movie) => {
     const exists = favorites.some(
-      (item) => String(typeof item === "object" ? item._id : item) === movie._id,
+      (item) =>
+        String(typeof item === "object" ? item._id : item) === movie._id,
     );
     const updated = exists
       ? favorites.filter(
-          (item) => String(typeof item === "object" ? item._id : item) !== movie._id,
+          (item) =>
+            String(typeof item === "object" ? item._id : item) !== movie._id,
         )
       : [movie, ...favorites];
     setFavorites(updated);
@@ -288,7 +416,8 @@ function App() {
     const removedFavoriteIds = readJsonStorage(
       "movie_removed_favorites",
       [],
-      (value) => Array.isArray(value) && value.every((id) => typeof id === "string"),
+      (value) =>
+        Array.isArray(value) && value.every((id) => typeof id === "string"),
     ).filter((id) => id !== movie._id);
     writeJsonStorage("movie_removed_favorites", removedFavoriteIds);
     const token = localStorage.getItem("movie_token");
@@ -314,11 +443,15 @@ function App() {
             return;
           }
           if (!response.ok) {
-            throw new Error(`Favorite request failed with status ${response.status}.`);
+            throw new Error(
+              `Favorite request failed with status ${response.status}.`,
+            );
           }
           const data = await response.json();
           if (!Array.isArray(data.favorites)) {
-            throw new TypeError("Favorite response is missing the updated movie list.");
+            throw new TypeError(
+              "Favorite response is missing the updated movie list.",
+            );
           }
           setFavorites(data.favorites);
           writeJsonStorage("movie_favorites", data.favorites);
@@ -395,11 +528,13 @@ function App() {
   };
 
   const bannerMovies = movies.slice(0, 5);
-  const currentBanner = bannerMovies[bannerIndex % Math.max(bannerMovies.length, 1)];
-  const popularMovies = [...movies]
-    .sort((a, b) => Number(b.rating || 0) - Number(a.rating || 0))
-    .slice(0, 10);
-  const newestMovies = [...movies]
+  const currentBanner =
+    bannerMovies[bannerIndex % Math.max(bannerMovies.length, 1)];
+  const popularMovies = [...movies].sort(
+    (a, b) => Number(b.rating || 0) - Number(a.rating || 0),
+  );
+  const topPopularMovies = popularMovies.slice(0, 10);
+  const topNewestMovies = [...movies]
     .sort(
       (a, b) =>
         Number(b.releaseYear || 0) - Number(a.releaseYear || 0) ||
@@ -420,12 +555,26 @@ function App() {
     selectedCategory !== "Tất cả" ||
     selectedCountry !== "Tất cả" ||
     selectedYear !== "Tất cả";
-  const countries = [...new Set(movies.map((movie) => movie.country).filter(Boolean))].sort();
-  const years = [...new Set(movies.map((movie) => String(movie.releaseYear)).filter(Boolean))].sort(
-    (a, b) => Number(b) - Number(a),
-  );
+  const countries = [
+    ...new Set(movies.map((movie) => movie.country).filter(Boolean)),
+  ].sort();
+  const years = [
+    ...new Set(
+      movies.map((movie) => String(movie.releaseYear)).filter(Boolean),
+    ),
+  ].sort((a, b) => Number(b) - Number(a));
   const selectedViewMovies =
     activeView === "favorites" ? favoriteMovies : watchHistory;
+  const favoriteIds = favoriteMovies.map((movie) => movie._id);
+
+  const sectionMoviesMap = {
+    "live-tv": liveTvMovies,
+    new: newMovies,
+    movies: singleMovies,
+    series: seriesMovies,
+    "tv-show": tvShowMovies,
+    kids: kidsMovies,
+  };
 
   return (
     <div className="movie-site">
@@ -459,21 +608,24 @@ function App() {
         favoriteCount={favoriteMovies.length}
       />
 
-      {currentBanner && (
+      {activeView === "home" && currentBanner && (
         <section className="movie-hero" aria-label="Phim nổi bật">
           <img
             key={currentBanner._id}
             className="movie-hero__image"
-            src={currentBanner.backdropUrl || currentBanner.posterUrl}
-            alt=""
+            src={currentBanner.backdropUrl || currentBanner.posterUrl || ""}
+            alt={currentBanner.title || ""}
             onError={(event) => {
+              const img = event.currentTarget;
               if (
                 currentBanner.posterUrl &&
-                event.currentTarget.src !== currentBanner.posterUrl
+                img.dataset.fallbackTried !== "1" &&
+                img.src !== currentBanner.posterUrl
               ) {
-                event.currentTarget.src = currentBanner.posterUrl;
+                img.dataset.fallbackTried = "1";
+                img.src = currentBanner.posterUrl;
               } else {
-                event.currentTarget.removeAttribute("src");
+                img.style.display = "none";
               }
             }}
           />
@@ -501,17 +653,20 @@ function App() {
                   <Play size={17} fill="currentColor" />
                   Xem ngay
                 </button>
-                  <button
-                    type="button"
-                    className="movie-hero__button movie-hero__button--secondary"
-                    onClick={() => openMovie(currentBanner)}
-                  >
-                    <Info size={17} />
-                    Chi tiết
-                  </button>
+                <button
+                  type="button"
+                  className="movie-hero__button movie-hero__button--secondary"
+                  onClick={() => openMovie(currentBanner)}
+                >
+                  <Info size={17} />
+                  Chi tiết
+                </button>
               </div>
             </div>
-            <div className="movie-hero__controls" aria-label="Chọn phim nổi bật">
+            <div
+              className="movie-hero__controls"
+              aria-label="Chọn phim nổi bật"
+            >
               {bannerMovies.map((movie, index) => (
                 <button
                   type="button"
@@ -533,45 +688,38 @@ function App() {
 
       <main id="movie-rows" className="movie-home__rows">
         {activeView === "profile" ? (
-          <section className="movie-profile">
-            <span className="movie-detail-modal__eyebrow">TÀI KHOẢN</span>
-            <h2>{currentUser?.name || "Hồ sơ Movie App"}</h2>
-            <p>{currentUser?.email || "Bạn chưa đăng nhập."}</p>
-            {currentUser ? (
-              <form className="movie-profile-form" onSubmit={saveProfile}>
-                <label>
-                  Tên hiển thị
-                  <input
-                    required
-                    value={profileName}
-                    onChange={(event) => setProfileName(event.target.value)}
-                  />
-                </label>
-                <label>
-                  Giới thiệu
-                  <textarea
-                    rows="3"
-                    value={profileBio}
-                    onChange={(event) => setProfileBio(event.target.value)}
-                  />
-                </label>
-                {profileMessage && <p role="status">{profileMessage}</p>}
-                <button type="submit" className="movie-hero__button" disabled={savingProfile}>
-                  {savingProfile ? "Đang lưu..." : "Lưu hồ sơ"}
-                </button>
-              </form>
-            ) : (
-              <button type="button" className="movie-hero__button" onClick={() => setIsAuthOpen(true)}>
-                Đăng nhập
-              </button>
-            )}
-          </section>
-        ) : activeView !== "home" ? (
+          <AccountSettingsView
+            currentUser={currentUser}
+            profileName={profileName}
+            profileBio={profileBio}
+            profileMessage={profileMessage}
+            savingProfile={savingProfile}
+            onChangeName={setProfileName}
+            onChangeBio={setProfileBio}
+            onSaveProfile={saveProfile}
+            onOpenLogin={() => setIsAuthOpen(true)}
+            onOpenVip={() => setIsVipOpen(true)}
+            onLogout={logout}
+            favoriteCount={favoriteMovies.length}
+            historyCount={watchHistory.length}
+          />
+        ) : SECTION_VIEWS.includes(activeView) ? (
+          <CategorySectionPage
+            key={activeView}
+            view={activeView}
+            movies={sectionMoviesMap[activeView] || []}
+            favorites={favoriteIds}
+            onSelectMovie={openMovie}
+            onToggleFavorite={toggleFavorite}
+          />
+        ) : activeView === "favorites" || activeView === "history" ? (
           selectedViewMovies.length > 0 ? (
             <MovieRow
-              title={activeView === "favorites" ? "DANH SÁCH CỦA TÔI" : "ĐANG XEM"}
+              title={
+                activeView === "favorites" ? "DANH SÁCH CỦA TÔI" : "ĐANG XEM"
+              }
               movies={selectedViewMovies}
-              favorites={favoriteMovies.map((movie) => movie._id)}
+              favorites={favoriteIds}
               onSelectMovie={openMovie}
               onToggleFavorite={toggleFavorite}
             />
@@ -592,7 +740,7 @@ function App() {
                   : `PHIM ${selectedCategory.toLocaleUpperCase("vi")}`
               }
               movies={visibleMovies}
-              favorites={favoriteMovies.map((movie) => movie._id)}
+              favorites={favoriteIds}
               onSelectMovie={openMovie}
               onToggleFavorite={toggleFavorite}
             />
@@ -604,23 +752,23 @@ function App() {
             <MovieRow
               id="popular"
               title="THỊNH HÀNH"
-              movies={popularMovies}
-              favorites={favoriteMovies.map((movie) => movie._id)}
+              movies={topPopularMovies}
+              favorites={favoriteIds}
               onSelectMovie={openMovie}
               onToggleFavorite={toggleFavorite}
             />
             <MovieRow
               id="newest"
               title="MỚI NHẤT"
-              movies={newestMovies}
-              favorites={favoriteMovies.map((movie) => movie._id)}
+              movies={topNewestMovies}
+              favorites={favoriteIds}
               onSelectMovie={openMovie}
               onToggleFavorite={toggleFavorite}
             />
             <MovieRow
               title="TOP 10 MOVIE APP"
-              movies={popularMovies}
-              favorites={favoriteMovies.map((movie) => movie._id)}
+              movies={topPopularMovies}
+              favorites={favoriteIds}
               onSelectMovie={openMovie}
               onToggleFavorite={toggleFavorite}
             />
@@ -631,8 +779,14 @@ function App() {
                   key={category}
                   id={index === 0 ? "genres" : index === 2 ? "kids" : undefined}
                   title={`PHIM ${category.toLocaleUpperCase("vi")}`}
-                  movies={movies.filter((movie) => movie.category === category).slice(0, 10)}
-                  favorites={favoriteMovies.map((movie) => movie._id)}
+                  movies={movies
+                    .filter(
+                      (movie) =>
+                        normalizeText(movie.category) ===
+                        normalizeText(category),
+                    )
+                    .slice(0, 10)}
+                  favorites={favoriteIds}
                   onSelectMovie={openMovie}
                   onToggleFavorite={toggleFavorite}
                 />
@@ -640,7 +794,7 @@ function App() {
             <MovieRow
               title="ĐANG XEM"
               movies={watchHistory}
-              favorites={favoriteMovies.map((movie) => movie._id)}
+              favorites={favoriteIds}
               onSelectMovie={openMovie}
               onToggleFavorite={toggleFavorite}
             />
@@ -648,12 +802,16 @@ function App() {
         )}
       </main>
 
+      <Footer />
+
       {selectedMovie && (
         <MovieDetailModal
           key={selectedMovie._id}
           movie={selectedMovie}
           currentUser={currentUser}
-          isFavorite={favoriteMovies.some((item) => item._id === selectedMovie._id)}
+          isFavorite={favoriteMovies.some(
+            (item) => item._id === selectedMovie._id,
+          )}
           onClose={() => setSelectedMovie(null)}
           onToggleFavorite={toggleFavorite}
           onRequestLogin={() => setIsAuthOpen(true)}
@@ -676,14 +834,6 @@ function App() {
           onRequestLogin={() => setIsAuthOpen(true)}
         />
       )}
-
-      <footer className="movie-footer">
-        <a href="#top" className="movie-footer__brand">
-          MOVIE<span>APP</span>
-        </a>
-        <p>Không gian điện ảnh dành riêng cho bạn.</p>
-        <span>© {new Date().getFullYear()} Movie App</span>
-      </footer>
     </div>
   );
 }

@@ -1,0 +1,395 @@
+.vie-account-shell {
+  display: grid;
+  grid-template-columns: minmax(17.5rem, 21rem) minmax(0, 1fr);
+  gap: 1.5rem;
+  width: 100%;
+  max-width: 78rem;
+  margin: 2rem auto 4rem;
+  align-items: start;
+  color: #f4f4f5;
+}
+
+/* Sidebar */
+.vie-account-sidebar {
+  display: grid;
+  gap: 1rem;
+  padding: 1.35rem;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 0.75rem;
+  background: #111318;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 28%);
+}
+
+.vie-account-card {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-width: 0;
+}
+
+.vie-account-avatar {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  border: 2px solid rgb(244 63 94 / 55%);
+  background: linear-gradient(135deg, #e11d48 0%, #9f1239 100%);
+  color: #fff;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.vie-account-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.vie-account-identity {
+  min-width: 0;
+}
+
+.vie-account-badge {
+  display: inline-block;
+  padding: 0.2rem 0.5rem;
+  border-radius: 0.3rem;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fbbf24;
+  background: rgb(251 191 36 / 14%);
+  border: 1px solid rgb(251 191 36 / 32%);
+}
+
+.vie-account-identity h2 {
+  margin: 0.35rem 0 0.15rem;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vie-account-identity p {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #a1a1aa;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vie-account-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.vie-account-stats > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  padding: 0.7rem 0.5rem;
+  border-radius: 0.55rem;
+  background: #171921;
+  border: 1px solid rgb(255 255 255 / 7%);
+}
+
+.vie-account-stats strong {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #fff;
+}
+
+.vie-account-stats span {
+  font-size: 0.74rem;
+  color: #a1a1aa;
+}
+
+.vie-account-nav {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.vie-account-nav button {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.72rem 0.85rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: #b4b4bc;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    color 160ms ease,
+    background 160ms ease,
+    border-color 160ms ease;
+}
+
+.vie-account-nav button:hover {
+  color: #fff;
+  background: rgb(255 255 255 / 5%);
+}
+
+.vie-account-nav button.is-active {
+  color: #fff;
+  background: rgb(225 29 72 / 16%);
+  border-color: rgb(244 63 94 / 38%);
+}
+
+.vie-account-logout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgb(244 63 94 / 32%);
+  background: rgb(244 63 94 / 10%);
+  color: #fda4af;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 160ms ease,
+    color 160ms ease;
+}
+
+.vie-account-logout:hover {
+  background: #e11d48;
+  color: #fff;
+}
+
+.vie-account-logout--inline {
+  width: auto;
+  margin-top: 1.15rem;
+  padding: 0.65rem 1.15rem;
+}
+
+/* Main Panel */
+.vie-account-content {
+  min-width: 0;
+}
+
+.vie-account-panel {
+  padding: 1.75rem;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 0.75rem;
+  background: #111318;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 24%);
+}
+
+.vie-account-panel__head h3 {
+  margin: 0.25rem 0 0.35rem;
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: #fff;
+}
+
+.vie-account-panel__head p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: #a1a1aa;
+}
+
+.movie-profile-form {
+  display: grid;
+  max-width: 38rem;
+  gap: 0.95rem;
+  margin-top: 1.35rem;
+}
+
+.movie-profile-form label {
+  display: grid;
+  gap: 0.38rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #d4d4d8;
+}
+
+.movie-profile-form input,
+.movie-profile-form textarea {
+  width: 100%;
+  padding: 0.72rem 0.85rem;
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: 0.45rem;
+  background: #090a0d;
+  color: #fff;
+  font-size: 0.88rem;
+  outline: none;
+  transition: border-color 160ms ease;
+}
+
+.movie-profile-form input:focus,
+.movie-profile-form textarea:focus {
+  border-color: #f43f5e;
+}
+
+.movie-profile-form input:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.movie-profile-form textarea {
+  resize: vertical;
+  min-height: 5.5rem;
+}
+
+.vie-account-feedback {
+  margin: 0;
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.45rem;
+  font-size: 0.83rem;
+  color: #fde68a;
+  background: rgb(251 191 36 / 10%);
+  border: 1px solid rgb(251 191 36 / 30%);
+}
+
+.vie-account-guest {
+  margin-top: 1.25rem;
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+}
+
+.vie-account-guest p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #b4b4bc;
+  line-height: 1.55;
+}
+
+.vie-account-vip-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-top: 1.35rem;
+  padding: 1.15rem 1.25rem;
+  border-radius: 0.65rem;
+  background: #171922;
+  border: 1px solid rgb(236 189 87 / 25%);
+}
+
+.vie-account-vip-box strong {
+  display: block;
+  font-size: 0.98rem;
+  color: #fbbf24;
+  margin-bottom: 0.25rem;
+}
+
+.vie-account-vip-box p {
+  margin: 0;
+  font-size: 0.84rem;
+  color: #b4b4bc;
+}
+
+/* Preferences */
+.vie-account-prefs-form {
+  display: grid;
+  max-width: 36rem;
+  gap: 1rem;
+  margin-top: 1.35rem;
+}
+
+.vie-account-field {
+  display: grid;
+  gap: 0.4rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #d4d4d8;
+}
+
+.vie-account-field select {
+  width: 100%;
+  max-width: 18rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: 0.45rem;
+  background: #090a0d;
+  color: #fff;
+  font-size: 0.86rem;
+  outline: none;
+}
+
+.vie-account-field select:focus {
+  border-color: #f43f5e;
+}
+
+.vie-account-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 0.5rem;
+  background: #171921;
+  border: 1px solid rgb(255 255 255 / 7%);
+  font-size: 0.86rem;
+  color: #e4e4e7;
+  cursor: pointer;
+}
+
+.vie-account-toggle input[type="checkbox"] {
+  width: 1rem;
+  height: 1rem;
+  accent-color: #e11d48;
+  cursor: pointer;
+}
+
+/* Security */
+.vie-account-info-list {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 36rem;
+  margin-top: 1.35rem;
+}
+
+.vie-account-info-list > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.8rem 1rem;
+  border-radius: 0.5rem;
+  background: #171921;
+  border: 1px solid rgb(255 255 255 / 7%);
+}
+
+.vie-account-info-list span {
+  font-size: 0.84rem;
+  color: #a1a1aa;
+}
+
+.vie-account-info-list strong {
+  font-size: 0.88rem;
+  color: #fff;
+}
+
+@media (max-width: 900px) {
+  .vie-account-shell {
+    grid-template-columns: 1fr;
+    margin: 1.25rem auto 3rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .vie-account-sidebar,
+  .vie-account-panel {
+    padding: 1.1rem;
+  }
+}
