@@ -8,6 +8,7 @@ export default function AuthModal({ onClose, onLoginSuccess }) {
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [otp, setOtp] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
@@ -15,6 +16,12 @@ export default function AuthModal({ onClose, onLoginSuccess }) {
   const submit = async (event) => {
     event.preventDefault();
     setMessage("");
+
+    if (mode === "reset" && password !== confirmPassword) {
+      setMessage("Mật khẩu xác nhận không khớp.");
+      return;
+    }
+
     setLoading(true);
     try {
       const endpoint =
@@ -58,6 +65,7 @@ export default function AuthModal({ onClose, onLoginSuccess }) {
       }
       if (mode === "forgot") {
         setMode("reset");
+        setConfirmPassword("");
         setMessage(
           data.message || "Mã xác nhận đã được gửi đến email của bạn.",
         );
@@ -65,6 +73,9 @@ export default function AuthModal({ onClose, onLoginSuccess }) {
       }
       if (mode === "reset") {
         setMode("login");
+        setPassword("");
+        setConfirmPassword("");
+        setOtp("");
         setMessage(data.message || "Đã đổi mật khẩu. Hãy đăng nhập lại.");
         return;
       }
@@ -161,11 +172,27 @@ export default function AuthModal({ onClose, onLoginSuccess }) {
               />
             </label>
           )}
+          {mode === "reset" && (
+            <label>
+              Xác nhận mật khẩu mới
+              <input
+                type="password"
+                autoComplete="new-password"
+                minLength={6}
+                required
+                value={confirmPassword}
+                onChange={(event) => setConfirmPassword(event.target.value)}
+              />
+            </label>
+          )}
           {(mode === "verify" || mode === "reset") && (
             <label>
               Mã xác nhận
               <input
+                key={`otp-${mode}`}
+                name="otp"
                 inputMode="numeric"
+                autoComplete="one-time-code"
                 required
                 value={otp}
                 onChange={(event) => setOtp(event.target.value)}
@@ -195,6 +222,7 @@ export default function AuthModal({ onClose, onLoginSuccess }) {
             className="movie-auth-modal__switch"
             onClick={() => {
               setMode("forgot");
+              setConfirmPassword("");
               setMessage("");
             }}
           >
@@ -207,6 +235,7 @@ export default function AuthModal({ onClose, onLoginSuccess }) {
             className="movie-auth-modal__switch"
             onClick={() => {
               setMode(mode === "login" ? "register" : "login");
+              setConfirmPassword("");
               setMessage("");
             }}
           >
@@ -220,6 +249,8 @@ export default function AuthModal({ onClose, onLoginSuccess }) {
             className="movie-auth-modal__switch"
             onClick={() => {
               setMode("login");
+              setConfirmPassword("");
+              setOtp("");
               setMessage("");
             }}
           >

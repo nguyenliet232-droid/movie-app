@@ -1,0 +1,185 @@
+.movie-info-page {
+  width: min(100% - 3rem, 64rem);
+  margin: 2rem auto 3.5rem;
+  color: #f4f4f5;
+}
+
+.movie-info-page__card {
+  padding: 2rem;
+  border-radius: 0.85rem;
+  background: #111318;
+  border: 1px solid rgb(255 255 255 / 10%);
+  box-shadow: 0 14px 34px rgb(0 0 0 / 28%);
+}
+
+.movie-info-page__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+
+.movie-info-page__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 14%);
+  background: rgb(255 255 255 / 5%);
+  color: #f4f4f5;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+}
+
+.movie-info-page__back:hover {
+  background: rgb(244 63 94 / 16%);
+  border-color: rgb(244 63 94 / 45%);
+  color: #ffffff;
+}
+
+.movie-info-page__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  background: rgb(244 63 94 / 14%);
+  border: 1px solid rgb(244 63 94 / 32%);
+  color: #fda4af;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.movie-info-page__header h1 {
+  margin: 0 0 0.5rem;
+  font-size: clamp(1.5rem, 2.5vw, 2rem);
+  font-weight: 850;
+  color: #ffffff;
+}
+
+.movie-info-page__header p {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: #a1a1aa;
+}
+
+.movie-info-page__highlights {
+  margin-top: 1.5rem;
+  padding: 1.25rem 1.35rem;
+  border-radius: 0.65rem;
+  background: #171921;
+  border: 1px solid rgb(255 255 255 / 8%);
+}
+
+.movie-info-page__highlights h2 {
+  margin: 0 0 0.75rem;
+  font-size: 0.95rem;
+  font-weight: 750;
+  color: #fb7185;
+}
+
+.movie-info-page__highlights ul {
+  margin: 0;
+  padding-left: 1.15rem;
+  display: grid;
+  gap: 0.55rem;
+  color: #e4e4e7;
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+.movie-info-page__body {
+  margin-top: 1.35rem;
+  display: grid;
+  gap: 0.85rem;
+}
+
+.movie-info-page__body p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.65;
+  color: #d4d4d8;
+}
+
+/* Chế độ Sáng */
+.movie-site.is-light .movie-info-page,
+:root[data-theme="light"] .movie-info-page {
+  color: #18181b;
+}
+
+.movie-site.is-light .movie-info-page__card,
+:root[data-theme="light"] .movie-info-page__card {
+  background: #ffffff;
+  border-color: #e4e4e7;
+  box-shadow: 0 14px 30px rgb(15 23 42 / 8%);
+}
+
+.movie-site.is-light .movie-info-page__back,
+:root[data-theme="light"] .movie-info-page__back {
+  background: #f4f4f5;
+  border-color: #d4d4d8;
+  color: #18181b;
+}
+
+.movie-site.is-light .movie-info-page__back:hover,
+:root[data-theme="light"] .movie-info-page__back:hover {
+  background: rgb(225 29 72 / 10%);
+  border-color: rgb(225 29 72 / 35%);
+  color: #be123c;
+}
+
+.movie-site.is-light .movie-info-page__badge,
+:root[data-theme="light"] .movie-info-page__badge {
+  background: rgb(225 29 72 / 10%);
+  border-color: rgb(225 29 72 / 25%);
+  color: #be123c;
+}
+
+.movie-site.is-light .movie-info-page__header h1,
+:root[data-theme="light"] .movie-info-page__header h1 {
+  color: #111827;
+}
+
+.movie-site.is-light .movie-info-page__header p,
+.movie-site.is-light .movie-info-page__body p,
+:root[data-theme="light"] .movie-info-page__header p,
+:root[data-theme="light"] .movie-info-page__body p {
+  color: #4b5563;
+}
+
+.movie-site.is-light .movie-info-page__highlights,
+:root[data-theme="light"] .movie-info-page__highlights {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+.movie-site.is-light .movie-info-page__highlights h2,
+:root[data-theme="light"] .movie-info-page__highlights h2 {
+  color: #e11d48;
+}
+
+.movie-site.is-light .movie-info-page__highlights ul,
+:root[data-theme="light"] .movie-info-page__highlights ul {
+  color: #27272a;
+}
+
+@media (max-width: 640px) {
+  .movie-info-page {
+    width: calc(100% - 1.5rem);
+    margin: 1.25rem auto 2.5rem;
+  }
+
+  .movie-info-page__card {
+    padding: 1.25rem;
+  }
+}

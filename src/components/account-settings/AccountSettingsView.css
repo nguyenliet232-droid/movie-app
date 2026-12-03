@@ -48,6 +48,22 @@
   object-fit: cover;
 }
 
+.vie-account-avatar--button {
+  padding: 0;
+  border: 2px solid rgb(244 63 94 / 55%);
+  background: linear-gradient(135deg, #e11d48 0%, #9f1239 100%);
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    transform 160ms ease,
+    opacity 160ms ease;
+}
+
+.vie-account-avatar--button:hover {
+  transform: scale(1.04);
+  opacity: 0.92;
+}
+
 .vie-account-identity {
   min-width: 0;
 }
@@ -378,6 +394,123 @@
 .vie-account-info-list strong {
   font-size: 0.88rem;
   color: #fff;
+}
+
+/* Light Mode */
+.movie-site.is-light .vie-account-shell,
+:root[data-theme="light"] .vie-account-shell {
+  color: #18181b;
+}
+
+.movie-site.is-light .vie-account-sidebar,
+.movie-site.is-light .vie-account-panel,
+:root[data-theme="light"] .vie-account-sidebar,
+:root[data-theme="light"] .vie-account-panel {
+  background: #ffffff;
+  border-color: #e4e4e7;
+  box-shadow: 0 12px 28px rgb(15 23 42 / 8%);
+}
+
+.movie-site.is-light .vie-account-identity h2,
+.movie-site.is-light .vie-account-stats strong,
+.movie-site.is-light .vie-account-panel__head h3,
+.movie-site.is-light .vie-account-info-list strong,
+:root[data-theme="light"] .vie-account-identity h2,
+:root[data-theme="light"] .vie-account-stats strong,
+:root[data-theme="light"] .vie-account-panel__head h3,
+:root[data-theme="light"] .vie-account-info-list strong {
+  color: #18181b;
+}
+
+.movie-site.is-light .vie-account-identity p,
+.movie-site.is-light .vie-account-stats span,
+.movie-site.is-light .vie-account-panel__head p,
+.movie-site.is-light .vie-account-guest p,
+.movie-site.is-light .vie-account-vip-box p,
+.movie-site.is-light .vie-account-info-list span,
+:root[data-theme="light"] .vie-account-identity p,
+:root[data-theme="light"] .vie-account-stats span,
+:root[data-theme="light"] .vie-account-panel__head p,
+:root[data-theme="light"] .vie-account-guest p,
+:root[data-theme="light"] .vie-account-vip-box p,
+:root[data-theme="light"] .vie-account-info-list span {
+  color: #52525b;
+}
+
+.movie-site.is-light .vie-account-stats > div,
+.movie-site.is-light .vie-account-toggle,
+.movie-site.is-light .vie-account-info-list > div,
+:root[data-theme="light"] .vie-account-stats > div,
+:root[data-theme="light"] .vie-account-toggle,
+:root[data-theme="light"] .vie-account-info-list > div {
+  background: #f4f4f5;
+  border-color: #e4e4e7;
+}
+
+.movie-site.is-light .vie-account-vip-box,
+:root[data-theme="light"] .vie-account-vip-box {
+  background: #fffbeb;
+  border-color: rgb(217 119 6 / 28%);
+}
+
+.movie-site.is-light .vie-account-vip-box strong,
+:root[data-theme="light"] .vie-account-vip-box strong {
+  color: #b45309;
+}
+
+.movie-site.is-light .vie-account-nav button,
+.movie-site.is-light .vie-account-toggle,
+.movie-site.is-light .movie-profile-form label,
+.movie-site.is-light .vie-account-field,
+:root[data-theme="light"] .vie-account-nav button,
+:root[data-theme="light"] .vie-account-toggle,
+:root[data-theme="light"] .movie-profile-form label,
+:root[data-theme="light"] .vie-account-field {
+  color: #27272a;
+}
+
+.movie-site.is-light .vie-account-nav button:hover,
+:root[data-theme="light"] .vie-account-nav button:hover {
+  color: #111827;
+  background: #f4f4f5;
+}
+
+.movie-site.is-light .vie-account-nav button.is-active,
+:root[data-theme="light"] .vie-account-nav button.is-active {
+  color: #be123c;
+  background: rgb(225 29 72 / 10%);
+  border-color: rgb(225 29 72 / 28%);
+}
+
+.movie-site.is-light .movie-profile-form input,
+.movie-site.is-light .movie-profile-form textarea,
+.movie-site.is-light .vie-account-field select,
+:root[data-theme="light"] .movie-profile-form input,
+:root[data-theme="light"] .movie-profile-form textarea,
+:root[data-theme="light"] .vie-account-field select {
+  background: #ffffff;
+  color: #18181b;
+  border-color: #d4d4d8;
+}
+
+.movie-site.is-light .vie-account-feedback,
+:root[data-theme="light"] .vie-account-feedback {
+  color: #92400e;
+  background: #fef3c7;
+  border-color: #fcd34d;
+}
+
+.movie-site.is-light .vie-account-logout,
+:root[data-theme="light"] .vie-account-logout {
+  color: #be123c;
+  background: rgb(225 29 72 / 8%);
+  border-color: rgb(225 29 72 / 25%);
+}
+
+.movie-site.is-light .vie-account-logout:hover,
+:root[data-theme="light"] .vie-account-logout:hover {
+  background: #e11d48;
+  color: #ffffff;
 }
 
 @media (max-width: 900px) {

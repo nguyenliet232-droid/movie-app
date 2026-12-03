@@ -8,6 +8,7 @@ import VipModal from "./components/vip-modal/VipModal";
 import Footer from "./components/footer/Footer";
 import CategorySectionPage from "./components/category-section/CategorySectionPage";
 import AccountSettingsView from "./components/account-settings/AccountSettingsView";
+import FooterInfoPage from "./components/footer-info/FooterInfoPage";
 import "./components/hero/HeroSection.css";
 import { API_URL } from "./utils/api";
 import fallbackMovies, { normalizeMovie } from "./utils/fallbackMovies";
@@ -23,6 +24,19 @@ const categories = [
 ];
 
 const SECTION_VIEWS = ["live-tv", "new", "movies", "series", "tv-show", "kids"];
+
+const FOOTER_INFO_VIEWS = [
+  "about",
+  "contract",
+  "terms",
+  "privacy",
+  "consumer",
+  "social-terms",
+  "news",
+  "help",
+  "contact",
+  "feedback",
+];
 
 function normalizeText(value) {
   return String(value || "")
@@ -47,6 +61,62 @@ function getMovieMetaText(movie) {
     .toLowerCase();
 }
 
+function resolveMovieItem(item, movies) {
+  const rawObj = typeof item === "object" && item !== null ? item : null;
+  const id = String(rawObj?._id || rawObj?.id || rawObj?.movieId || item || "");
+  const matched = movies.find(
+    (m) => String(m._id) === id || String(m.id) === id,
+  );
+
+  const merged = {
+    ...(matched || {}),
+    ...(rawObj || {}),
+  };
+
+  const title = merged.title || merged.name || merged.movieTitle || "";
+  const backdropUrl =
+    merged.backdropUrl ||
+    merged.backdrop ||
+    merged.bannerUrl ||
+    merged.posterUrl ||
+    merged.poster ||
+    merged.image ||
+    merged.thumbnail ||
+    "";
+  const posterUrl =
+    merged.posterUrl ||
+    merged.poster ||
+    merged.image ||
+    merged.thumbnail ||
+    backdropUrl ||
+    "";
+
+  if (!matched && !title && !backdropUrl && !posterUrl) {
+    return null;
+  }
+
+  return {
+    ...merged,
+    _id: merged._id || id,
+    title: title || "Phim chưa cập nhật tên",
+    backdropUrl,
+    posterUrl,
+    rating: Number(merged.rating ?? 0),
+    category: merged.category || merged.genre || "",
+  };
+}
+
+function hasStoredSession() {
+  const token = localStorage.getItem("movie_token");
+  const user = readJsonStorage(
+    "movie_user",
+    null,
+    (value) =>
+      value !== null && typeof value === "object" && !Array.isArray(value),
+  );
+  return Boolean(token && user);
+}
+
 function App() {
   const [movies, setMovies] = useState(fallbackMovies);
   const [searchTerm, setSearchTerm] = useState("");
@@ -59,28 +129,66 @@ function App() {
   const [activeView, setActiveView] = useState("home");
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [isVipOpen, setIsVipOpen] = useState(false);
-  const [currentUser, setCurrentUser] = useState(() =>
+  const [darkMode, setDarkMode] = useState(() =>
     readJsonStorage(
-      "movie_user",
-      null,
-      (value) =>
-        value === null || (typeof value === "object" && !Array.isArray(value)),
+      "movie_dark_mode",
+      true,
+      (value) => typeof value === "boolean",
     ),
   );
-  const [profileName, setProfileName] = useState(
-    () => readJsonStorage("movie_user", null)?.name || "",
+  const [currentUser, setCurrentUser] = useState(() =>
+    hasStoredSession()
+      ? readJsonStorage(
+          "movie_user",
+          null,
+          (value) =>
+            value === null ||
+            (typeof value === "object" && !Array.isArray(value)),
+        )
+      : null,
   );
-  const [profileBio, setProfileBio] = useState(
-    () => readJsonStorage("movie_user", null)?.bio || "",
+  const [profileName, setProfileName] = useState(() =>
+    hasStoredSession() ? readJsonStorage("movie_user", null)?.name || "" : "",
+  );
+  const [profileBio, setProfileBio] = useState(() =>
+    hasStoredSession() ? readJsonStorage("movie_user", null)?.bio || "" : "",
+  );
+  const [profileAvatar, setProfileAvatar] = useState(() =>
+    hasStoredSession() ? readJsonStorage("movie_user", null)?.avatar || "" : "",
   );
   const [profileMessage, setProfileMessage] = useState("");
   const [savingProfile, setSavingProfile] = useState(false);
   const [favorites, setFavorites] = useState(() =>
-    readJsonStorage("movie_favorites", [], Array.isArray),
+    hasStoredSession()
+      ? readJsonStorage("movie_favorites", [], Array.isArray)
+      : [],
   );
   const [watchHistory, setWatchHistory] = useState(() =>
-    readJsonStorage("movie_history", [], Array.isArray),
+    hasStoredSession()
+      ? readJsonStorage("movie_history", [], Array.isArray)
+      : [],
   );
+  const [notifications, setNotifications] = useState([]);
+
+  useEffect(() => {
+    writeJsonStorage("movie_dark_mode", darkMode);
+    document.documentElement.setAttribute(
+      "data-theme",
+      darkMode ? "dark" : "light",
+    );
+  }, [darkMode]);
+
+  const pushNotification = (text, movie) => {
+    const movieId = movie?._id || null;
+    const newItem = {
+      id: `${movieId || "item"}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      movieId,
+      movie,
+      text,
+      read: false,
+    };
+    setNotifications((prev) => [newItem, ...prev].slice(0, 20));
+  };
 
   useEffect(() => {
     let active = true;
@@ -128,12 +236,7 @@ function App() {
         });
         if (response.status === 401) {
           if (active) {
-            localStorage.removeItem("movie_token");
-            localStorage.removeItem("movie_user");
-            setCurrentUser(null);
-            setProfileName("");
-            setProfileBio("");
-            setActiveView("home");
+            logout();
             setIsAuthOpen(true);
           }
           return;
@@ -190,13 +293,24 @@ function App() {
         const nextFavorites = [...merged.values()].filter(
           (movie) => !removedFavoriteIdSet.has(movie._id),
         );
+
+        const removedHistoryIds = new Set(
+          readJsonStorage(
+            "movie_removed_history",
+            [],
+            (value) =>
+              Array.isArray(value) &&
+              value.every((id) => typeof id === "string"),
+          ),
+        );
         const serverHistory = data.watchHistory
           .map((item) => (typeof item === "string" ? { _id: item } : item))
           .filter(
             (movie) =>
               movie &&
               typeof movie === "object" &&
-              typeof movie._id === "string",
+              typeof movie._id === "string" &&
+              !removedHistoryIds.has(movie._id),
           );
 
         setFavorites(nextFavorites);
@@ -204,6 +318,7 @@ function App() {
         writeJsonStorage("movie_favorites", nextFavorites);
         writeJsonStorage("movie_history", serverHistory);
         writeJsonStorage("movie_removed_favorites", removedFavoriteIds);
+        writeJsonStorage("movie_removed_history", [...removedHistoryIds]);
       } catch (error) {
         console.error("Could not sync Movie App account data.", error);
       }
@@ -250,13 +365,7 @@ function App() {
 
   const favoriteMovies = useMemo(
     () =>
-      favorites
-        .map((item) =>
-          typeof item === "object" && item !== null
-            ? item
-            : movies.find((movie) => movie._id === String(item)),
-        )
-        .filter(Boolean),
+      favorites.map((item) => resolveMovieItem(item, movies)).filter(Boolean),
     [favorites, movies],
   );
 
@@ -360,16 +469,48 @@ function App() {
     });
   }, [movies]);
 
+  const activeFavorites = currentUser ? favoriteMovies : [];
+  const activeHistory = useMemo(() => {
+    if (!currentUser) return [];
+    return watchHistory
+      .map((item) => resolveMovieItem(item, movies))
+      .filter(Boolean);
+  }, [currentUser, watchHistory, movies]);
+  const activeNotifications = currentUser ? notifications : [];
+
   const openMovie = async (movie) => {
-    setSelectedMovie(movie);
+    if (!movie) return;
+    const resolved = resolveMovieItem(movie, movies) || movie;
+    if (currentUser) {
+      pushNotification(
+        `Đã thêm "${resolved.title || "phim"}" vào mục Đang xem.`,
+        resolved,
+      );
+    }
+    setSelectedMovie(resolved);
+
+    const token = localStorage.getItem("movie_token");
+    if (!currentUser || !token) return;
+
+    const removedHistoryIds = readJsonStorage(
+      "movie_removed_history",
+      [],
+      (value) =>
+        Array.isArray(value) && value.every((id) => typeof id === "string"),
+    ).filter((id) => id !== String(resolved._id));
+    writeJsonStorage("movie_removed_history", removedHistoryIds);
+
     const updated = [
-      movie,
-      ...watchHistory.filter((item) => item._id !== movie._id),
+      resolved,
+      ...watchHistory.filter(
+        (item) =>
+          String(
+            typeof item === "object" && item !== null ? item._id : item,
+          ) !== String(resolved._id),
+      ),
     ].slice(0, 30);
     setWatchHistory(updated);
     writeJsonStorage("movie_history", updated);
-    const token = localStorage.getItem("movie_token");
-    if (!currentUser || !token) return;
 
     try {
       const response = await fetch(`${API_URL}/users/history`, {
@@ -378,7 +519,7 @@ function App() {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ movieId: movie._id }),
+        body: JSON.stringify({ movieId: resolved._id }),
       });
       if (response.status === 401) {
         logout();
@@ -392,15 +533,85 @@ function App() {
       }
       const data = await response.json();
       if (Array.isArray(data.watchHistory)) {
-        setWatchHistory(data.watchHistory);
-        writeJsonStorage("movie_history", data.watchHistory);
+        const removedSet = new Set(
+          readJsonStorage(
+            "movie_removed_history",
+            [],
+            (value) =>
+              Array.isArray(value) &&
+              value.every((id) => typeof id === "string"),
+          ),
+        );
+        const filteredHistory = data.watchHistory.filter(
+          (item) =>
+            !removedSet.has(
+              String(
+                typeof item === "object" && item !== null ? item._id : item,
+              ),
+            ),
+        );
+        setWatchHistory(filteredHistory);
+        writeJsonStorage("movie_history", filteredHistory);
       }
     } catch (error) {
       console.error("Could not sync viewing history.", error);
     }
   };
 
+  const removeFromHistory = (movie) => {
+    const movieId = String(
+      typeof movie === "object" ? movie?._id : movie || "",
+    );
+    if (!movieId) return;
+
+    const updated = watchHistory.filter(
+      (item) => String(typeof item === "object" ? item._id : item) !== movieId,
+    );
+    setWatchHistory(updated);
+
+    if (currentUser) {
+      writeJsonStorage("movie_history", updated);
+      const removedHistoryIds = readJsonStorage(
+        "movie_removed_history",
+        [],
+        (value) =>
+          Array.isArray(value) && value.every((id) => typeof id === "string"),
+      );
+      if (!removedHistoryIds.includes(movieId)) {
+        writeJsonStorage("movie_removed_history", [
+          ...removedHistoryIds,
+          movieId,
+        ]);
+      }
+    }
+  };
+
+  const handleSelectNotification = (item) => {
+    if (!item || !currentUser) return;
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === item.id ? { ...n, read: true } : n)),
+    );
+
+    const matchedFromList = item.movieId
+      ? movies.find((movie) => movie._id === item.movieId)
+      : null;
+    const targetMovie = matchedFromList || item.movie;
+
+    if (targetMovie) {
+      setSelectedMovie(targetMovie);
+      return;
+    }
+
+    setActiveView("history");
+  };
+
   const toggleFavorite = (movie) => {
+    const token = localStorage.getItem("movie_token");
+    if (!currentUser || !token) {
+      setIsAuthOpen(true);
+      return;
+    }
+
     const exists = favorites.some(
       (item) =>
         String(typeof item === "object" ? item._id : item) === movie._id,
@@ -413,6 +624,12 @@ function App() {
       : [movie, ...favorites];
     setFavorites(updated);
     writeJsonStorage("movie_favorites", updated);
+    pushNotification(
+      exists
+        ? `Đã xóa "${movie.title || "phim"}" khỏi Danh sách của tôi.`
+        : `Đã thêm "${movie.title || "phim"}" vào Danh sách của tôi.`,
+      movie,
+    );
     const removedFavoriteIds = readJsonStorage(
       "movie_removed_favorites",
       [],
@@ -420,62 +637,69 @@ function App() {
         Array.isArray(value) && value.every((id) => typeof id === "string"),
     ).filter((id) => id !== movie._id);
     writeJsonStorage("movie_removed_favorites", removedFavoriteIds);
-    const token = localStorage.getItem("movie_token");
-    if (currentUser && token) {
-      fetch(`${API_URL}/users/favorites`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ movieId: movie._id }),
-      })
-        .then(async (response) => {
-          if (response.status === 401) {
-            logout();
-            setIsAuthOpen(true);
-            if (exists) {
-              writeJsonStorage("movie_removed_favorites", [
-                ...removedFavoriteIds,
-                movie._id,
-              ]);
-            }
-            return;
-          }
-          if (!response.ok) {
-            throw new Error(
-              `Favorite request failed with status ${response.status}.`,
-            );
-          }
-          const data = await response.json();
-          if (!Array.isArray(data.favorites)) {
-            throw new TypeError(
-              "Favorite response is missing the updated movie list.",
-            );
-          }
-          setFavorites(data.favorites);
-          writeJsonStorage("movie_favorites", data.favorites);
-        })
-        .catch((error) => {
-          console.error("Could not sync favorite with the account.", error);
+
+    fetch(`${API_URL}/users/favorites`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ movieId: movie._id }),
+    })
+      .then(async (response) => {
+        if (response.status === 401) {
+          logout();
+          setIsAuthOpen(true);
           if (exists) {
             writeJsonStorage("movie_removed_favorites", [
               ...removedFavoriteIds,
               movie._id,
             ]);
           }
-        });
-    }
+          return;
+        }
+        if (!response.ok) {
+          throw new Error(
+            `Favorite request failed with status ${response.status}.`,
+          );
+        }
+        const data = await response.json();
+        if (!Array.isArray(data.favorites)) {
+          throw new TypeError(
+            "Favorite response is missing the updated movie list.",
+          );
+        }
+        setFavorites(data.favorites);
+        writeJsonStorage("movie_favorites", data.favorites);
+      })
+      .catch((error) => {
+        console.error("Could not sync favorite with the account.", error);
+        if (exists) {
+          writeJsonStorage("movie_removed_favorites", [
+            ...removedFavoriteIds,
+            movie._id,
+          ]);
+        }
+      });
   };
 
-  const logout = () => {
+  function logout() {
     localStorage.removeItem("movie_token");
     localStorage.removeItem("movie_user");
+    localStorage.removeItem("movie_favorites");
+    localStorage.removeItem("movie_removed_favorites");
+    localStorage.removeItem("movie_history");
+    localStorage.removeItem("movie_removed_history");
     setCurrentUser(null);
+    setFavorites([]);
+    setWatchHistory([]);
+    setNotifications([]);
     setProfileName("");
     setProfileBio("");
+    setProfileAvatar("");
+    setProfileMessage("");
     setActiveView("home");
-  };
+  }
 
   const handleSelectCategory = (category) => {
     setSelectedCategory(category);
@@ -501,7 +725,7 @@ function App() {
         },
         body: JSON.stringify({
           name: profileName.trim(),
-          avatar: currentUser.avatar || "",
+          avatar: (profileAvatar || "").trim(),
           bio: profileBio.trim(),
           bannerUrl: currentUser.bannerUrl || "",
         }),
@@ -517,6 +741,7 @@ function App() {
       setCurrentUser(data.user);
       setProfileName(data.user.name || "");
       setProfileBio(data.user.bio || "");
+      setProfileAvatar(data.user.avatar || "");
       writeJsonStorage("movie_user", data.user);
       setProfileMessage("Đã cập nhật hồ sơ.");
     } catch (error) {
@@ -564,8 +789,8 @@ function App() {
     ),
   ].sort((a, b) => Number(b) - Number(a));
   const selectedViewMovies =
-    activeView === "favorites" ? favoriteMovies : watchHistory;
-  const favoriteIds = favoriteMovies.map((movie) => movie._id);
+    activeView === "favorites" ? activeFavorites : activeHistory;
+  const favoriteIds = activeFavorites.map((movie) => movie._id);
 
   const sectionMoviesMap = {
     "live-tv": liveTvMovies,
@@ -577,7 +802,7 @@ function App() {
   };
 
   return (
-    <div className="movie-site">
+    <div className={darkMode ? "movie-site" : "movie-site is-light"}>
       <Navbar
         categories={categories}
         searchTerm={searchTerm}
@@ -604,8 +829,10 @@ function App() {
         onRequestLogin={() => setIsAuthOpen(true)}
         onLogout={logout}
         onRequestVip={() => setIsVipOpen(true)}
-        recentMovies={watchHistory}
-        favoriteCount={favoriteMovies.length}
+        recentMovies={activeHistory}
+        favoriteCount={activeFavorites.length}
+        notifications={activeNotifications}
+        onSelectNotification={handleSelectNotification}
       />
 
       {activeView === "home" && currentBanner && (
@@ -687,21 +914,34 @@ function App() {
       )}
 
       <main id="movie-rows" className="movie-home__rows">
-        {activeView === "profile" ? (
+        {FOOTER_INFO_VIEWS.includes(activeView) ? (
+          <FooterInfoPage
+            key={activeView}
+            pageKey={activeView}
+            onBackHome={() => {
+              setSelectedCategory("Tất cả");
+              setActiveView("home");
+            }}
+          />
+        ) : activeView === "profile" ? (
           <AccountSettingsView
             currentUser={currentUser}
             profileName={profileName}
             profileBio={profileBio}
+            profileAvatar={profileAvatar}
             profileMessage={profileMessage}
             savingProfile={savingProfile}
             onChangeName={setProfileName}
             onChangeBio={setProfileBio}
+            onChangeAvatar={setProfileAvatar}
             onSaveProfile={saveProfile}
             onOpenLogin={() => setIsAuthOpen(true)}
             onOpenVip={() => setIsVipOpen(true)}
             onLogout={logout}
-            favoriteCount={favoriteMovies.length}
-            historyCount={watchHistory.length}
+            favoriteCount={activeFavorites.length}
+            historyCount={activeHistory.length}
+            darkMode={darkMode}
+            onToggleDarkMode={() => setDarkMode((prev) => !prev)}
           />
         ) : SECTION_VIEWS.includes(activeView) ? (
           <CategorySectionPage
@@ -720,8 +960,14 @@ function App() {
               }
               movies={selectedViewMovies}
               favorites={favoriteIds}
+              canRemove={true}
               onSelectMovie={openMovie}
               onToggleFavorite={toggleFavorite}
+              onRemoveMovie={(movie) =>
+                activeView === "favorites"
+                  ? toggleFavorite(movie)
+                  : removeFromHistory(movie)
+              }
             />
           ) : (
             <p className="movie-empty">
@@ -793,7 +1039,7 @@ function App() {
               ))}
             <MovieRow
               title="ĐANG XEM"
-              movies={watchHistory}
+              movies={activeHistory}
               favorites={favoriteIds}
               onSelectMovie={openMovie}
               onToggleFavorite={toggleFavorite}
@@ -802,16 +1048,21 @@ function App() {
         )}
       </main>
 
-      <Footer />
+      <Footer
+        onSelectView={setActiveView}
+        onSelectCategory={handleSelectCategory}
+        onSelectInfoPage={setActiveView}
+      />
 
       {selectedMovie && (
         <MovieDetailModal
           key={selectedMovie._id}
           movie={selectedMovie}
           currentUser={currentUser}
-          isFavorite={favoriteMovies.some(
-            (item) => item._id === selectedMovie._id,
-          )}
+          isFavorite={
+            Boolean(currentUser) &&
+            favoriteMovies.some((item) => item._id === selectedMovie._id)
+          }
           onClose={() => setSelectedMovie(null)}
           onToggleFavorite={toggleFavorite}
           onRequestLogin={() => setIsAuthOpen(true)}
@@ -824,6 +1075,7 @@ function App() {
             setCurrentUser(user);
             setProfileName(user.name || "");
             setProfileBio(user.bio || "");
+            setProfileAvatar(user.avatar || "");
           }}
         />
       )}

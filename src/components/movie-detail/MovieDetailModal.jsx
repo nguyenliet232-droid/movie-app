@@ -34,6 +34,44 @@ function resolveDirectMediaUrl(movie) {
   );
 }
 
+function pickTrailerKey(results) {
+  if (!Array.isArray(results)) return null;
+  const isYoutube = (item) => item?.site === "YouTube" && item?.key;
+  const trailer =
+    results.find((item) => isYoutube(item) && item.type === "Trailer") ||
+    results.find((item) => isYoutube(item) && item.type === "Teaser") ||
+    results.find(isYoutube) ||
+    results.find((item) => item?.key);
+  return trailer?.key || null;
+}
+
+async function fetchTmdbVideos(tmdbId, language = "vi-VN") {
+  const response = await fetch(
+    `https://api.themoviedb.org/3/movie/${tmdbId}/videos?api_key=${TMDB_API_KEY}&language=${language}`,
+    { headers: { Accept: "application/json" } },
+  );
+  if (!response.ok) {
+    throw new Error(`Trailer request failed with status ${response.status}.`);
+  }
+  const data = await response.json();
+  return data.results;
+}
+
+async function searchTmdbMovieId(movie) {
+  const query = encodeURIComponent(String(movie?.title || "").trim());
+  if (!query) return null;
+  const year = movie?.releaseYear ? `&year=${movie.releaseYear}` : "";
+  const response = await fetch(
+    `https://api.themoviedb.org/3/search/movie?api_key=${TMDB_API_KEY}&language=vi-VN&query=${query}${year}`,
+    { headers: { Accept: "application/json" } },
+  );
+  if (!response.ok) {
+    throw new Error(`Trailer search failed with status ${response.status}.`);
+  }
+  const data = await response.json();
+  return data?.results?.[0]?.id ?? null;
+}
+
 export default function MovieDetailModal({
   movie,
   currentUser,
@@ -69,7 +107,7 @@ export default function MovieDetailModal({
       setPlaybackUrl(directUrl);
       return;
     }
-    if (!TMDB_API_KEY || !/^\d+$/.test(String(movie._id))) {
+    if (!TMDB_API_KEY) {
       setPlaybackError(
         "Phim hiện chưa có nguồn phát video trong hệ thống Admin.",
       );
@@ -78,30 +116,23 @@ export default function MovieDetailModal({
 
     setLoadingPlayback(true);
     try {
-      const response = await fetch(
-        `https://api.themoviedb.org/3/movie/${movie._id}/videos?api_key=${TMDB_API_KEY}&language=vi-VN`,
-        { headers: { Accept: "application/json" } },
-      );
-      if (!response.ok) {
-        throw new Error(
-          `Trailer request failed with status ${response.status}.`,
-        );
-      }
-
-      const data = await response.json();
-      if (!Array.isArray(data.results)) {
-        throw new TypeError("Trailer service returned an invalid response.");
-      }
-
-      const trailer =
-        data.results.find(
-          (item) => item.site === "YouTube" && item.type === "Trailer",
-        ) || data.results.find((item) => item.site === "YouTube");
-      if (!trailer?.key) {
+      const tmdbId = /^\d+$/.test(String(movie._id))
+        ? movie._id
+        : await searchTmdbMovieId(movie);
+      if (!tmdbId) {
         setPlaybackError("Phim này chưa có video hoặc trailer để phát.");
         return;
       }
-      setPlaybackUrl(`https://www.youtube.com/watch?v=${trailer.key}`);
+
+      let key = pickTrailerKey(await fetchTmdbVideos(tmdbId));
+      if (!key) {
+        key = pickTrailerKey(await fetchTmdbVideos(tmdbId, "en-US"));
+      }
+      if (!key) {
+        setPlaybackError("Phim này chưa có video hoặc trailer để phát.");
+        return;
+      }
+      setPlaybackUrl(`https://www.youtube.com/watch?v=${key}`);
     } catch (error) {
       console.error("Could not load a movie trailer.", error);
       setPlaybackError("Không thể tải video/trailer. Vui lòng thử lại.");

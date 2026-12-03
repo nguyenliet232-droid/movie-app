@@ -167,7 +167,7 @@
 
   &::before,
   &::after {
-    content: '';
+    content: "";
     position: absolute;
     top: -4.5px;
     border: 5px solid transparent;
@@ -181,4 +181,46 @@
     right: 0;
     border-right-color: var(--border);
   }
+}
+
+/* Nền trang & vùng nội dung chính ở chế độ Sáng */
+.movie-site.is-light,
+:root[data-theme="light"] body,
+:root[data-theme="light"] .movie-site {
+  background-color: #f4f6fb;
+  color: #111827;
+}
+
+.movie-site.is-light .movie-home__rows,
+:root[data-theme="light"] .movie-home__rows {
+  background-color: transparent;
+}
+
+/* Navbar ở chế độ Sáng (điều chỉnh theo class thực tế của Navbar nếu khác) */
+.movie-site.is-light header,
+.movie-site.is-light nav,
+.movie-site.is-light .movie-navbar,
+:root[data-theme="light"] header,
+:root[data-theme="light"] nav,
+:root[data-theme="light"] .movie-navbar {
+  background-color: #ffffff;
+  color: #111827;
+  border-bottom-color: #e5e7eb;
+}
+
+.movie-site.is-light header a,
+.movie-site.is-light nav a,
+.movie-site.is-light header button,
+.movie-site.is-light nav button,
+:root[data-theme="light"] header a,
+:root[data-theme="light"] nav a,
+:root[data-theme="light"] header button,
+:root[data-theme="light"] nav button {
+  color: #18181b;
+}
+
+/* Giữ nút VIP vàng nổi bật trên nền sáng */
+.movie-site.is-light .movie-vip-button,
+:root[data-theme="light"] .movie-vip-button {
+  color: #111827;
 }

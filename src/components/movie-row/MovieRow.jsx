@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { ChevronLeft, ChevronRight, Heart } from "lucide-react";
+import { ChevronLeft, ChevronRight, Heart, X } from "lucide-react";
 import "./MovieRow.css";
 
 const countryLikeCategories = new Set([
@@ -66,8 +66,10 @@ export default function MovieRow({
   title,
   movies,
   favorites = [],
+  canRemove = false,
   onSelectMovie,
   onToggleFavorite,
+  onRemoveMovie,
 }) {
   const railRef = useRef(null);
 
@@ -104,6 +106,7 @@ export default function MovieRow({
       <div className="movie-rail" ref={railRef}>
         {movies.map((movie) => {
           const primarySrc = movie.backdropUrl || movie.posterUrl || "";
+          const isFav = favorites.includes(movie._id);
           return (
             <article className="movie-tile" key={movie._id}>
               <button
@@ -138,25 +141,39 @@ export default function MovieRow({
                   </span>
                 </span>
               </button>
+              {canRemove && (
+                <button
+                  type="button"
+                  className="movie-tile__remove"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onRemoveMovie?.(movie);
+                  }}
+                  aria-label={`Xóa ${movie.title} khỏi ${title}`}
+                  title={`Xóa ${movie.title}`}
+                >
+                  <X size={16} />
+                </button>
+              )}
               <button
                 type="button"
                 className={
-                  favorites.includes(movie._id)
+                  isFav
                     ? "movie-tile__favorite is-active"
                     : "movie-tile__favorite"
                 }
-                onClick={() => onToggleFavorite?.(movie)}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onToggleFavorite?.(movie);
+                }}
                 aria-label={
-                  favorites.includes(movie._id)
+                  isFav
                     ? `Bỏ ${movie.title} khỏi danh sách của tôi`
                     : `Thêm ${movie.title} vào danh sách của tôi`
                 }
-                aria-pressed={favorites.includes(movie._id)}
+                aria-pressed={isFav}
               >
-                <Heart
-                  size={17}
-                  fill={favorites.includes(movie._id) ? "currentColor" : "none"}
-                />
+                <Heart size={17} fill={isFav ? "currentColor" : "none"} />
               </button>
               <div className="movie-tile__info">
                 <h3>{movie.title}</h3>

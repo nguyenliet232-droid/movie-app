@@ -87,6 +87,7 @@
   position: absolute;
   top: 0.55rem;
   right: 0.55rem;
+  z-index: 2;
   display: grid;
   width: 2rem;
   height: 2rem;
@@ -115,8 +116,15 @@
   background: rgb(8 9 13 / 92%);
 }
 
+/* Khi có nút xóa ở góc phải trên, đẩy nhẹ nút trái tim sang trái để không đè nhau */
+.movie-tile__remove ~ .movie-tile__favorite {
+  right: 2.85rem;
+}
+
 .movie-tile__image {
   position: relative;
+  display: block;
+  width: 100%;
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: 0.3rem;
@@ -137,7 +145,7 @@
 
 .movie-tile__rating {
   position: absolute;
-  top: 0.55rem;
+  bottom: 0.55rem;
   left: 0.55rem;
   padding: 0.28rem 0.42rem;
   color: #fff;
@@ -166,4 +174,28 @@
   margin: 0.28rem 0 0;
   color: #a1a1aa;
   font-size: 0.7rem;
+}
+
+.movie-tile__remove {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.55rem;
+  z-index: 3;
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  color: #fff;
+  border: 1px solid rgb(255 255 255 / 22%);
+  border-radius: 50%;
+  background: rgb(15 16 20 / 82%);
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    transform 150ms ease;
+}
+
+.movie-tile__remove:hover {
+  background: #e11d48;
+  transform: scale(1.06);
 }

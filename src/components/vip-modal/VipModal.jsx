@@ -6,7 +6,7 @@ import "./VipModal.css";
 const packages = [
   { id: "1_month", label: "1 tháng", detail: "Linh hoạt theo tháng" },
   { id: "6_months", label: "6 tháng", detail: "Gói tiết kiệm" },
-  { id: "lifetime", label: "Vĩnh viễn", detail: "Giải trí dài lâu" },
+  { id: "1_year", label: "1 năm", detail: "Giải trí trọn năm" },
 ];
 
 export default function VipModal({ currentUser, onClose, onRequestLogin }) {

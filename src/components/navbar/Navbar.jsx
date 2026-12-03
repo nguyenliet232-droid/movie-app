@@ -45,13 +45,43 @@ export default function Navbar({
   onRequestLogin,
   onLogout,
   onRequestVip,
-  recentMovies,
-  favoriteCount,
+  recentMovies = [],
+  favoriteCount = 0,
+  notifications = [],
+  onSelectNotification,
 }) {
   const [openPanel, setOpenPanel] = useState("");
   const [code, setCode] = useState("");
   const [codeMessage, setCodeMessage] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
+
+  const notificationItems =
+    Array.isArray(notifications) && notifications.length > 0
+      ? notifications.slice(0, 5)
+      : recentMovies.slice(0, 3).map((movie) => ({
+          id: `recent-${movie._id}`,
+          movieId: movie._id,
+          movie,
+          title: movie.title,
+          text: `Đã thêm ${movie.title} vào mục Đang xem.`,
+          read: false,
+        }));
+
+  const hasUnreadNotification =
+    Array.isArray(notifications) && notifications.length > 0
+      ? notifications.some((item) => !item.read)
+      : recentMovies.length > 0;
+
+  const handleNotificationClick = (item) => {
+    setOpenPanel("");
+    if (onSelectNotification) {
+      onSelectNotification(item);
+      return;
+    }
+    if (item.movie) {
+      onSelectView("history");
+    }
+  };
 
   const selectNavLink = (link) => {
     const nextView = link.view || "home";
@@ -221,7 +251,7 @@ export default function Navbar({
               aria-expanded={openPanel === "notifications"}
             >
               <Bell size={19} />
-              {recentMovies.length > 0 && (
+              {hasUnreadNotification && (
                 <span className="movie-navbar__notification-dot" />
               )}
             </button>
@@ -237,11 +267,21 @@ export default function Navbar({
                     <X size={16} />
                   </button>
                 </div>
-                {recentMovies.length > 0 ? (
-                  recentMovies.slice(0, 3).map((movie) => (
-                    <p key={movie._id}>
-                      Đã thêm <strong>{movie.title}</strong> vào mục Đang xem.
-                    </p>
+                {notificationItems.length > 0 ? (
+                  notificationItems.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={`movie-navbar__notification-item ${item.read ? "is-read" : ""}`}
+                      onClick={() => handleNotificationClick(item)}
+                    >
+                      {item.text || (
+                        <>
+                          Đã thêm <strong>{item.title}</strong> vào mục Đang
+                          xem.
+                        </>
+                      )}
+                    </button>
                   ))
                 ) : (
                   <p>Chưa có thông báo mới.</p>

@@ -427,6 +427,44 @@
   font-weight: 700;
 }
 
+.movie-navbar__notification-item {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0.6rem 0.5rem;
+  color: #e4e4e7;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  text-align: left;
+  border: 0;
+  border-top: 1px solid rgb(255 255 255 / 7%);
+  border-radius: 0.3rem;
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.movie-navbar__popover-heading + .movie-navbar__notification-item {
+  border-top: 0;
+  padding-top: 0.35rem;
+}
+
+.movie-navbar__notification-item:hover {
+  color: #fff;
+  background: rgb(255 255 255 / 6%);
+}
+
+.movie-navbar__notification-item.is-read {
+  color: #a1a1aa;
+}
+
+.movie-navbar__notification-item strong {
+  color: #fff;
+  font-weight: 700;
+}
+
 .movie-navbar__mobile-actions {
   display: none;
 }
@@ -532,4 +570,141 @@
     background: rgb(244 63 94 / 65%);
     border-radius: 999px;
   }
+}
+
+/* Nền trang & vùng nội dung chính ở chế độ Sáng */
+.movie-site.is-light,
+:root[data-theme="light"] body,
+:root[data-theme="light"] .movie-site {
+  background-color: #f4f6fb;
+  color: #111827;
+}
+
+.movie-site.is-light .movie-home__rows,
+:root[data-theme="light"] .movie-home__rows {
+  background-color: transparent;
+}
+
+/* Navbar ở chế độ Sáng */
+.movie-site.is-light .movie-navbar,
+:root[data-theme="light"] .movie-navbar {
+  background-color: rgb(255 255 255 / 96%);
+  color: #111827;
+  border-bottom-color: #e5e7eb;
+  box-shadow: 0 8px 24px rgb(15 23 42 / 6%);
+}
+
+.movie-site.is-light .movie-brand > span > span,
+.movie-site.is-light .movie-footer__brand > span,
+:root[data-theme="light"] .movie-brand > span > span,
+:root[data-theme="light"] .movie-footer__brand > span {
+  color: #111827;
+}
+
+.movie-site.is-light .movie-navbar__links a,
+.movie-site.is-light .movie-voucher-button,
+.movie-site.is-light .movie-navbar__voucher-trigger,
+.movie-site.is-light .movie-navbar__icon-button,
+.movie-site.is-light .movie-navbar__account-button,
+.movie-site.is-light .movie-navbar__subnav-inner button,
+:root[data-theme="light"] .movie-navbar__links a,
+:root[data-theme="light"] .movie-voucher-button,
+:root[data-theme="light"] .movie-navbar__voucher-trigger,
+:root[data-theme="light"] .movie-navbar__icon-button,
+:root[data-theme="light"] .movie-navbar__account-button,
+:root[data-theme="light"] .movie-navbar__subnav-inner button {
+  color: #27272a;
+}
+
+.movie-site.is-light .movie-navbar__links a:hover,
+.movie-site.is-light .movie-navbar__links a.is-active,
+.movie-site.is-light .movie-navbar__subnav-inner button:hover,
+.movie-site.is-light .movie-navbar__subnav-inner button.is-active,
+.movie-site.is-light .movie-navbar__icon-button:hover,
+.movie-site.is-light .movie-navbar__account-button:hover,
+:root[data-theme="light"] .movie-navbar__links a:hover,
+:root[data-theme="light"] .movie-navbar__links a.is-active,
+:root[data-theme="light"] .movie-navbar__subnav-inner button:hover,
+:root[data-theme="light"] .movie-navbar__subnav-inner button.is-active,
+:root[data-theme="light"] .movie-navbar__icon-button:hover,
+:root[data-theme="light"] .movie-navbar__account-button:hover {
+  color: #e11d48;
+}
+
+.movie-site.is-light .movie-search,
+:root[data-theme="light"] .movie-search {
+  background: rgb(15 23 42 / 7%);
+}
+
+.movie-site.is-light .movie-search.is-expanded,
+:root[data-theme="light"] .movie-search.is-expanded {
+  background: rgb(15 23 42 / 10%);
+  border-color: rgb(225 29 72 / 45%);
+}
+
+.movie-site.is-light .movie-search input,
+:root[data-theme="light"] .movie-search input {
+  color: #111827;
+}
+
+.movie-site.is-light .movie-search__toggle,
+.movie-site.is-light .movie-search__clear,
+:root[data-theme="light"] .movie-search__toggle,
+:root[data-theme="light"] .movie-search__clear {
+  color: #3f3f46;
+}
+
+.movie-site.is-light .movie-navbar__subnav,
+:root[data-theme="light"] .movie-navbar__subnav {
+  border-top-color: #e5e7eb;
+}
+
+.movie-site.is-light .movie-navbar__filters select,
+:root[data-theme="light"] .movie-navbar__filters select {
+  background: #ffffff;
+  color: #18181b;
+  border-color: #d4d4d8;
+}
+
+/* Giữ chữ sáng rõ bên trong hộp popover tối */
+.movie-site.is-light .movie-navbar__popover,
+:root[data-theme="light"] .movie-navbar__popover {
+  background: #15161b;
+  color: #f4f4f5;
+  border-color: rgb(255 255 255 / 14%);
+}
+
+.movie-site.is-light .movie-navbar__popover--profile > button,
+.movie-site.is-light .movie-navbar__popover-heading > button,
+.movie-site.is-light .movie-navbar__notification-item,
+:root[data-theme="light"] .movie-navbar__popover--profile > button,
+:root[data-theme="light"] .movie-navbar__popover-heading > button,
+:root[data-theme="light"] .movie-navbar__notification-item {
+  color: #e4e4e7;
+}
+
+.movie-site.is-light .movie-navbar__popover--profile > button:hover,
+.movie-site.is-light .movie-navbar__notification-item:hover,
+:root[data-theme="light"] .movie-navbar__popover--profile > button:hover,
+:root[data-theme="light"] .movie-navbar__notification-item:hover {
+  color: #ffffff;
+}
+
+.movie-site.is-light .movie-navbar__popover--voucher input,
+:root[data-theme="light"] .movie-navbar__popover--voucher input {
+  background: #090a0d;
+  color: #ffffff;
+}
+
+/* Giữ nút VIP vàng & nút Đăng nhập nổi bật trên nền sáng */
+.movie-site.is-light .movie-vip-button,
+.movie-site.is-light .movie-navbar__vip,
+:root[data-theme="light"] .movie-vip-button,
+:root[data-theme="light"] .movie-navbar__vip {
+  color: #1f2937;
+}
+
+.movie-site.is-light .movie-navbar__tools .movie-navbar__login,
+:root[data-theme="light"] .movie-navbar__tools .movie-navbar__login {
+  color: #ffffff;
 }
